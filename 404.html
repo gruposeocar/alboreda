@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Página no encontrada — Alboreda</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1626">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marca/favicon-32.png" sizes="32x32" type="image/png">
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:100 900;font-display:swap;src:url(/fuentes/fraunces-opsz.woff2) format("woff2-variations")}
+@font-face{font-family:"Karla";font-style:normal;font-weight:300;font-display:swap;src:url(/fuentes/karla-300.woff2) format("woff2")}
+@font-face{font-family:"Karla";font-style:normal;font-weight:400;font-display:swap;src:url(/fuentes/karla-400.woff2) format("woff2")}
+:root{
+  --fondo:#0d1626;--texto:#e3e7ee;--texto-medio:#97a3b6;--acento:#d7a56b;--borde:#24324a;
+  --display:"Fraunces",Georgia,serif;--cuerpo:"Karla","Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--fondo);color:var(--texto);
+  font-family:var(--cuerpo);font-weight:300;line-height:1.7;
+  display:flex;align-items:center;justify-content:center;
+  padding:2rem clamp(1.25rem,5vw,4rem);position:relative;overflow-x:hidden;
+}
+body::before{
+  content:"";position:absolute;top:0;left:50%;width:min(140vw,1500px);height:min(70vh,560px);
+  transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(60% 100% at 50% 0%, rgba(215,165,107,.14) 0%, rgba(215,165,107,.05) 42%, rgba(0,0,0,0) 72%);
+}
+main{position:relative;max-width:34rem}
+.monograma{color:var(--acento);display:block;margin-bottom:1.75rem}
+.codigo{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--acento);margin:0;font-weight:400}
+h1{font-family:var(--display);font-optical-sizing:auto;font-weight:300;font-size:clamp(2rem,6vw,3rem);line-height:1.1;letter-spacing:-.02em;margin:1rem 0 0;text-wrap:balance}
+p{color:var(--texto-medio);margin:1.25rem 0 0}
+a{color:var(--acento);text-decoration:none;border-bottom:1px solid rgba(215,165,107,.35)}
+a:hover{border-bottom-color:var(--acento)}
+a:focus-visible{outline:2px solid var(--acento);outline-offset:3px;border-radius:2px}
+</style>
+</head>
+<body>
+<main>
+  <svg class="monograma" width="44" height="44" viewBox="0 0 48 48" role="img" aria-label="Alboreda">
+    <title>Alboreda</title>
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="42" height="42" stroke-width="1.4"/>
+      <path d="M14 35 24 13l10 22" stroke-width="1.8"/>
+      <path d="M8 28h32" stroke-width="1.8"/>
+    </g>
+  </svg>
+  <p class="codigo">Error 404</p>
+  <h1>Esta página no existe</h1>
+  <p>Puede que el enlace esté mal escrito o que la página ya no esté. Desde <a href="/">la portada</a> llegas a todo lo que hay.</p>
+</main>
+</body>
+</html>

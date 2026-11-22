@@ -3,12 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alboreda</title>
+<title>Alboreda — Grupo de servicios</title>
+<meta name="description" content="Alboreda es un grupo de servicios con sede en A Coruña: intermediación inmobiliaria, asesoría energética, medios digitales y marketing. En activo desde 2019.">
+<link rel="canonical" href="https://alboreda.com/">
+<meta name="theme-color" content="#0d1626">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Alboreda">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Alboreda — Grupo de servicios">
+<meta property="og:description" content="Un grupo de servicios con sede en A Coruña: inmobiliaria, asesoría energética, medios digitales y marketing.">
+<meta property="og:url" content="https://alboreda.com/">
+<meta property="og:image" content="https://alboreda.com/marca/alboreda-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Alboreda">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Alboreda — Grupo de servicios">
+<meta name="twitter:description" content="Un grupo de servicios con sede en A Coruña: inmobiliaria, asesoría energética, medios digitales y marketing.">
+<meta name="twitter:image" content="https://alboreda.com/marca/alboreda-og.png">
+
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=Karla:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="marca/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<link rel="preload" href="fuentes/fraunces-opsz.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/karla-300.woff2" as="font" type="font/woff2" crossorigin>
+
 <style>
+/* Tipografías alojadas aquí mismo: ninguna petición a terceros. */
+@font-face{
+  font-family:"Fraunces";
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+  src:url(fuentes/fraunces-opsz.woff2) format("woff2-variations");
+}
+@font-face{
+  font-family:"Fraunces";
+  font-style:italic;
+  font-weight:100 900;
+  font-display:swap;
+  src:url(fuentes/fraunces-opsz-italic.woff2) format("woff2-variations");
+}
+@font-face{
+  font-family:"Karla";
+  font-style:normal;
+  font-weight:300;
+  font-display:swap;
+  src:url(fuentes/karla-300.woff2) format("woff2");
+}
+@font-face{
+  font-family:"Karla";
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(fuentes/karla-400.woff2) format("woff2");
+}
+
 /* Atlántico: azul noche con luz de alborada en arena. Una sola atmósfera. */
 :root{
   --fondo:#0d1626;
@@ -24,8 +78,6 @@
   --filo-2:rgba(104,146,196,.18);
   --enlace-borde:rgba(215,165,107,.35);
   color-scheme:dark;
-}
-:root{
   --display:"Fraunces",Georgia,"Times New Roman",serif;
   --cuerpo:"Karla","Helvetica Neue",Arial,sans-serif;
 }
@@ -57,7 +109,6 @@ body::before{
 }
 .marco{position:relative;z-index:1;max-width:66rem;margin:0 auto;padding:0 clamp(1.25rem,5vw,4rem)}
 .filo{height:1px;background:linear-gradient(90deg,var(--filo-1) 0%,var(--filo-2) 45%,rgba(0,0,0,0) 100%);border:0;margin:0}
-.sobretitulo{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--acento);margin:0;font-weight:400}
 header{padding:clamp(3rem,10vh,6rem) 0 clamp(2.5rem,7vh,4.5rem)}
 .marca-fila{display:flex;align-items:center;gap:1rem}
 .monograma{color:var(--acento);flex:0 0 auto}
@@ -70,16 +121,46 @@ h1{
   letter-spacing:-.025em;
   margin:1.25rem 0 0;
 }
+.apoyo{
+  margin:.75rem 0 0;
+  font-size:.8125rem;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--acento);
+  font-weight:400;
+}
 .lema{
   font-family:var(--display);
   font-weight:300;font-style:italic;
   font-size:clamp(1.25rem,3vw,1.875rem);
-  line-height:1.4;margin:1.5rem 0 0;max-width:26em;text-wrap:balance;
+  line-height:1.4;margin:1.75rem 0 0;max-width:26em;text-wrap:balance;
 }
-.intro{margin:2rem 0 0;max-width:46ch;color:var(--texto-medio);font-size:1.0625rem}
+.intro{margin:1.75rem 0 0;max-width:46ch;color:var(--texto-medio);font-size:1.0625rem}
 .intro strong{color:var(--texto);font-weight:400}
 h2{font-family:var(--display);font-weight:400;font-size:1.5rem;letter-spacing:-.01em;margin:0 0 2.25rem}
 section{padding:clamp(2.5rem,7vh,4.5rem) 0}
+/* Cifras */
+.cifras{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));
+  gap:1.75rem clamp(1.5rem,4vw,3rem);
+  padding:clamp(2rem,5vh,3rem) 0;
+}
+.cifra dt{
+  font-size:.6875rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--texto-medio);margin:0 0 .5rem;font-weight:400;
+}
+.cifra dd{
+  margin:0;
+  font-family:var(--display);
+  font-optical-sizing:auto;
+  font-weight:300;
+  font-size:clamp(1.5rem,3.2vw,2.125rem);
+  line-height:1.15;
+  letter-spacing:-.015em;
+  font-variant-numeric:tabular-nums;
+  text-wrap:balance;
+}
 .sectores{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:clamp(1.75rem,4vw,3rem)}
 .sector{padding-top:1.5rem;border-top:1px solid var(--borde)}
 .sector svg{display:block;color:var(--acento);margin-bottom:1.1rem}
@@ -104,10 +185,61 @@ a:focus-visible{outline:2px solid var(--acento);outline-offset:3px;border-radius
 footer{padding:clamp(2.5rem,6vh,4rem) 0 3.5rem}
 footer p{margin:0 0 .7rem;font-size:.8125rem;line-height:1.7;color:var(--texto-medio);max-width:64ch}
 @media (max-width:640px){.sectores{gap:1.5rem}}
+
+/* En papel: tinta sobre blanco, sin fondos ni adornos */
+@media print{
+  body{background:#fff;color:#000;font-size:11pt}
+  body::before{display:none}
+  .marco{max-width:none;padding:0}
+  .monograma{color:#000}
+  .apoyo,.casa h3,.cifra dt{color:#444}
+  .intro,.sector p,footer p,.casa p span{color:#222}
+  .sector,.casa,.filo{border-color:#bbb}
+  .casa{background:none}
+  a{color:#000;border:0}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:9pt;color:#555}
+  section{padding:1.2rem 0;break-inside:avoid}
+  h1{font-size:40pt}
+}
 </style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Alboreda",
+  "legalName": "Grupo Seocar, S.L.",
+  "alternateName": "Grupo Seocar",
+  "url": "https://alboreda.com/",
+  "logo": "https://alboreda.com/marca/alboreda-simbolo-512.png",
+  "image": "https://alboreda.com/marca/alboreda-og.png",
+  "email": "contacto@alboreda.com",
+  "vatID": "ESB70592050",
+  "foundingDate": "2019",
+  "numberOfEmployees": { "@type": "QuantitativeValue", "value": 8 },
+  "description": "Grupo de servicios con sede en A Coruña: intermediación inmobiliaria, asesoría energética, medios y contenidos digitales y marketing.",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Praza das Atochas 10, bajo",
+    "postalCode": "15001",
+    "addressLocality": "A Coruña",
+    "addressRegion": "Galicia",
+    "addressCountry": "ES"
+  },
+  "areaServed": [
+    { "@type": "AdministrativeArea", "name": "Galicia" },
+    { "@type": "Country", "name": "España" }
+  ],
+  "knowsAbout": [
+    "Intermediación inmobiliaria",
+    "Asesoría energética",
+    "Medios y contenidos digitales",
+    "Marketing y publicidad"
+  ]
+}
+</script>
 </head>
 <body>
-
 <div class="marco">
 
   <header>
@@ -122,9 +254,27 @@ footer p{margin:0 0 .7rem;font-size:.8125rem;line-height:1.7;color:var(--texto-m
       </svg>
     </div>
     <h1>Alboreda</h1>
+    <p class="apoyo">Grupo de servicios</p>
     <p class="lema">Cuatro oficios bajo un mismo techo.</p>
-    <p class="intro">Somos un grupo de servicios con sede en <strong>Galicia</strong>. Vendemos y alquilamos casas, revisamos facturas de la luz, publicamos en internet y ayudamos a otras empresas a que las encuentren. Trabajamos en toda Galicia y, en lo digital, en el resto de España.</p>
+    <p class="intro">Somos un grupo de servicios con sede en <strong>A Coruña</strong>. Vendemos y alquilamos casas, revisamos facturas de la luz, publicamos en internet y ayudamos a otras empresas a que las encuentren. Trabajamos en toda Galicia y, en lo digital, en el resto de España.</p>
   </header>
+
+  <hr class="filo">
+
+  <dl class="cifras">
+    <div class="cifra">
+      <dt>En activo desde</dt>
+      <dd>2019</dd>
+    </div>
+    <div class="cifra">
+      <dt>Equipo</dt>
+      <dd>8 personas</dd>
+    </div>
+    <div class="cifra">
+      <dt>Zona inmobiliaria</dt>
+      <dd>Norte de A Coruña y Lugo</dd>
+    </div>
+  </dl>
 
   <hr class="filo">
 
@@ -176,7 +326,12 @@ footer p{margin:0 0 .7rem;font-size:.8125rem;line-height:1.7;color:var(--texto-m
     <div class="casa">
       <div>
         <h3>Sede</h3>
-        <p>Praza das Atochas 10, bajo<span>15001 A Coruña</span></p>
+        <p>Praza das Atochas 10, bajo<span>15001 A Coruña</span>
+        <span><a href="https://www.google.com/maps/search/?api=1&amp;query=Praza+das+Atochas+10%2C+15001+A+Coru%C3%B1a">Ver en el mapa</a></span></p>
+      </div>
+      <div>
+        <h3>Horario</h3>
+        <p>De 10:00 a 13:00<span>y de 16:00 a 19:00</span></p>
       </div>
       <div>
         <h3>Correo</h3>
@@ -198,6 +353,5 @@ footer p{margin:0 0 .7rem;font-size:.8125rem;line-height:1.7;color:var(--texto-m
   </footer>
 
 </div>
-
 </body>
 </html>
