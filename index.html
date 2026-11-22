@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alboreda</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=Karla:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* Atlántico: azul noche con luz de alborada en arena. Una sola atmósfera. */
+:root{
+  --fondo:#0d1626;
+  --superficie:#131f33;
+  --texto:#e3e7ee;
+  --texto-medio:#97a3b6;
+  --acento:#d7a56b;
+  --borde:#24324a;
+  --halo-1:rgba(215,165,107,.14);
+  --halo-2:rgba(215,165,107,.05);
+  --halo-3:rgba(104,146,196,.13);
+  --filo-1:rgba(215,165,107,.5);
+  --filo-2:rgba(104,146,196,.18);
+  --enlace-borde:rgba(215,165,107,.35);
+  color-scheme:dark;
+}
+:root{
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --cuerpo:"Karla","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--fondo);
+  color:var(--texto);
+  font-family:var(--cuerpo);
+  font-size:16px;
+  line-height:1.7;
+  font-weight:300;
+  position:relative;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";
+  position:absolute;
+  top:0;left:50%;
+  width:min(140vw,1500px);
+  height:min(80vh,680px);
+  transform:translateX(-50%);
+  background:
+    radial-gradient(60% 100% at 50% 0%, var(--halo-1) 0%, var(--halo-2) 42%, rgba(0,0,0,0) 72%),
+    radial-gradient(38% 72% at 62% 2%, var(--halo-3) 0%, rgba(0,0,0,0) 70%);
+  pointer-events:none;
+  z-index:0;
+}
+.marco{position:relative;z-index:1;max-width:66rem;margin:0 auto;padding:0 clamp(1.25rem,5vw,4rem)}
+.filo{height:1px;background:linear-gradient(90deg,var(--filo-1) 0%,var(--filo-2) 45%,rgba(0,0,0,0) 100%);border:0;margin:0}
+.sobretitulo{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--acento);margin:0;font-weight:400}
+header{padding:clamp(3rem,10vh,6rem) 0 clamp(2.5rem,7vh,4.5rem)}
+.marca-fila{display:flex;align-items:center;gap:1rem}
+.monograma{color:var(--acento);flex:0 0 auto}
+h1{
+  font-family:var(--display);
+  font-optical-sizing:auto;
+  font-weight:300;
+  font-size:clamp(3rem,11vw,7rem);
+  line-height:1;
+  letter-spacing:-.025em;
+  margin:1.25rem 0 0;
+}
+.lema{
+  font-family:var(--display);
+  font-weight:300;font-style:italic;
+  font-size:clamp(1.25rem,3vw,1.875rem);
+  line-height:1.4;margin:1.5rem 0 0;max-width:26em;text-wrap:balance;
+}
+.intro{margin:2rem 0 0;max-width:46ch;color:var(--texto-medio);font-size:1.0625rem}
+.intro strong{color:var(--texto);font-weight:400}
+h2{font-family:var(--display);font-weight:400;font-size:1.5rem;letter-spacing:-.01em;margin:0 0 2.25rem}
+section{padding:clamp(2.5rem,7vh,4.5rem) 0}
+.sectores{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:clamp(1.75rem,4vw,3rem)}
+.sector{padding-top:1.5rem;border-top:1px solid var(--borde)}
+.sector svg{display:block;color:var(--acento);margin-bottom:1.1rem}
+.sector h3{font-family:var(--display);font-weight:400;font-size:1.1875rem;margin:0 0 .6rem;text-wrap:balance}
+.sector p{margin:0;color:var(--texto-medio);font-size:.9375rem;line-height:1.65}
+.casa{
+  background:var(--superficie);
+  border:1px solid var(--borde);
+  padding:clamp(1.75rem,4vw,2.75rem);
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1.75rem 3rem;
+}
+.casa h3{
+  font-family:var(--cuerpo);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--acento);font-weight:400;margin:0 0 .6rem;
+}
+.casa p{margin:0;font-size:.9375rem;color:var(--texto)}
+.casa p span{display:block;color:var(--texto-medio);font-size:.875rem}
+.casa .cif{font-variant-numeric:tabular-nums}
+a{color:var(--acento);text-decoration:none;border-bottom:1px solid var(--enlace-borde)}
+a:hover{border-bottom-color:var(--acento)}
+a:focus-visible{outline:2px solid var(--acento);outline-offset:3px;border-radius:2px}
+footer{padding:clamp(2.5rem,6vh,4rem) 0 3.5rem}
+footer p{margin:0 0 .7rem;font-size:.8125rem;line-height:1.7;color:var(--texto-medio);max-width:64ch}
+@media (max-width:640px){.sectores{gap:1.5rem}}
+</style>
+</head>
+<body>
+
+<div class="marco">
+
+  <header>
+    <div class="marca-fila">
+      <svg class="monograma" width="46" height="46" viewBox="0 0 48 48" role="img" aria-label="Alboreda">
+        <title>Alboreda</title>
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="42" height="42" stroke-width="1.4"/>
+          <path d="M14 35 24 13l10 22" stroke-width="1.8"/>
+          <path d="M8 28h32" stroke-width="1.8"/>
+        </g>
+      </svg>
+      <p class="sobretitulo">Galicia</p>
+    </div>
+    <h1>Alboreda</h1>
+    <p class="lema">Cuatro oficios bajo un mismo techo.</p>
+    <p class="intro">Somos un grupo de servicios con sede en <strong>Galicia</strong>. Vendemos y alquilamos casas, revisamos facturas de la luz, publicamos en internet y ayudamos a otras empresas a que las encuentren. Trabajamos en toda Galicia y, en lo digital, en el resto de España.</p>
+  </header>
+
+  <hr class="filo">
+
+  <section aria-labelledby="hacemos">
+    <h2 id="hacemos">A qué nos dedicamos</h2>
+    <div class="sectores">
+
+      <article class="sector">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 13.5 15 4l12 9.5"/>
+          <path d="M6 12.5V26h18V12.5"/>
+          <path d="M12.5 26v-7h5v7"/>
+        </svg>
+        <h3>Servicios inmobiliarios</h3>
+        <p>Compraventa y alquiler de vivienda, suelo y locales: valoramos la casa, la enseñamos y acompañamos al propietario hasta la firma en notaría. Con una división aparte para casas de alto standing e inmuebles singulares —pazos, casas de piedra, fincas con vistas— en todo el noroeste de España.</p>
+      </article>
+
+      <article class="sector">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16.5 3 8 17h6l-1.5 10L21 13h-6l1.5-10Z"/>
+        </svg>
+        <h3>Asesoría energética</h3>
+        <p>Miramos la factura de la luz y el gas, comparamos lo que hay en el mercado y hacemos el cambio. Una revisión al año para que no se quede atrás.</p>
+      </article>
+
+      <article class="sector">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="6" width="23" height="18" rx="1.5"/>
+          <path d="M8 11.5h8M8 15.5h14M8 19.5h11"/>
+        </svg>
+        <h3>Medios y contenidos digitales</h3>
+        <p>Portales propios de información y consulta, con lectores que vuelven cada semana desde toda España.</p>
+      </article>
+
+      <article class="sector">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="15" cy="15" r="3.2"/>
+          <path d="M15 3.5v4M15 22.5v4M3.5 15h4M22.5 15h4M7 7l2.8 2.8M20.2 20.2 23 23M23 7l-2.8 2.8M9.8 20.2 7 23"/>
+        </svg>
+        <h3>Marketing y publicidad</h3>
+        <p>Posicionamiento en buscadores, presencia en el mapa y campañas para empresas y profesionales que trabajan por zona.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <section aria-labelledby="donde">
+    <h2 id="donde">Dónde encontrarnos</h2>
+    <div class="casa">
+      <div>
+        <h3>Sede</h3>
+        <p>Praza das Atochas 10, bajo<span>15001 A Coruña</span></p>
+      </div>
+      <div>
+        <h3>Correo</h3>
+        <p><a href="mailto:contacto@alboreda.com">contacto@alboreda.com</a></p>
+      </div>
+      <div>
+        <h3>Sociedad</h3>
+        <p>Grupo Seocar, S.L.<span class="cif">CIF B70592050</span></p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="filo">
+
+  <footer>
+    <p>Alboreda será la denominación social de Grupo Seocar, S.L.; el cambio está en tramitación. Sociedad inscrita en el Registro Mercantil de A Coruña, tomo 3.692, folio 96, inscripción 2, hoja C&#8209;58.674. Domicilio social: Praza das Atochas 10, bajo, 15001 A Coruña.</p>
+    <p>Esta página es informativa y no constituye oferta contractual de los servicios descritos.</p>
+    <p>&copy; 2026 Grupo Seocar, S.L.</p>
+  </footer>
+
+</div>
+
+</body>
+</html>
