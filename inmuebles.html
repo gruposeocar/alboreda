@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Inmuebles en venta y alquiler · Alboreda</title>
+<meta name="theme-color" content="#0d1626">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="marca/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</head>
+<body data-page="search" data-nav="inmuebles">
+<div id="site-header"></div>
+<div class="wrap">
+<div class="search-layout">
+  <aside class="filters">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0">Operación</h4><button id="f-close" class="btn ghost sm mobile-filter-btn">✕ Cerrar</button></div>
+    <div class="seg" id="f-op" style="margin-top:8px"><button data-v="venta">Comprar</button><button data-v="alquiler">Alquilar</button></div>
+    <h4>Ubicación</h4><input type="text" id="f-q" list="f-dl" placeholder="Ciudad, provincia, barrio o ref."><datalist id="f-dl"></datalist>
+    <h4>Tipo de inmueble</h4><select id="f-tipo"></select>
+    <h4>Precio (€)</h4><div class="two"><input type="number" id="f-min" placeholder="Mín." step="1000"><input type="number" id="f-max" placeholder="Máx." step="1000"></div>
+    <h4>Dormitorios</h4><div class="pills" id="f-hab"><button data-v="1">1+</button><button data-v="2">2+</button><button data-v="3">3+</button><button data-v="4">4+</button></div>
+    <h4>Baños</h4><div class="pills" id="f-banos"><button data-v="1">1+</button><button data-v="2">2+</button><button data-v="3">3+</button></div>
+    <h4>Superficie mínima</h4><select id="f-m2"><option value="">Indiferente</option><option value="50">50 m²</option><option value="80">80 m²</option><option value="100">100 m²</option><option value="150">150 m²</option><option value="200">200 m²</option><option value="300">300 m²</option></select>
+    <h4>Características</h4><div class="checks" id="f-extras"></div>
+    <div style="display:grid;gap:8px;margin-top:18px"><button class="btn dark sm" id="f-alert">🔔 Crear alerta con esta búsqueda</button><button class="btn ghost sm" id="f-reset">Limpiar filtros</button></div>
+  </aside>
+  <main>
+    <div class="results-head">
+      <h1 id="res-title">Inmuebles</h1>
+      <div class="tools">
+        <button class="btn ghost sm mobile-filter-btn" id="f-open">⚙ Filtros</button>
+        <div class="seg" id="vista"><button data-v="lista">Lista</button><button data-v="mapa">Mapa</button></div>
+        <select id="orden"><option value="recientes">Más recientes</option><option value="precio-asc">Precio: más bajo</option><option value="precio-desc">Precio: más alto</option><option value="m2">Más grandes</option><option value="eurm2">€/m² más bajo</option></select>
+      </div>
+    </div>
+    <div class="list" id="results"></div>
+    <div id="map" style="display:none"></div>
+    <div class="pager" id="pager"></div>
+  </main>
+</div>
+</div>
+<div id="site-footer"></div>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Encuentra tu agente inmobiliario · Alboreda</title>
+<meta name="theme-color" content="#0d1626">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="marca/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</head>
+<body data-page="agents" data-nav="agentes">
+<div id="site-header"></div>
+<section class="profile-hero"><div class="wrap" style="display:block">
+  <div class="eyebrow">Directorio de la red</div>
+  <h1>Encuentra a tu agente</h1>
+  <p style="color:#b5bfcf;max-width:640px;margin:0">Busca por zona, especialidad o idioma. Todos los agentes Alboreda son profesionales independientes, verificados y con reseñas reales de sus clientes.</p>
+</div></section>
+<div class="wrap" style="padding:26px 22px 60px">
+  <div class="panel" id="a-filters" style="display:grid;grid-template-columns:2fr 1.3fr 1.3fr 1fr 1fr;gap:10px;align-items:end">
+    <div class="form"><label>Nombre o ciudad</label><input id="a-q" placeholder="Ej. Ferrol, Lucía…"></div>
+    <div class="form"><label>Delegación</label><select id="a-del"></select></div>
+    <div class="form"><label>Especialidad</label><select id="a-esp"></select></div>
+    <div class="form"><label>Idioma</label><select id="a-idi"><option value="">Cualquiera</option><option>Gallego</option><option>Catalán</option><option>Euskera</option><option>Inglés</option><option>Francés</option><option>Portugués</option><option>Alemán</option><option>Italiano</option></select></div>
+    <div class="form"><label>Ordenar</label><select id="a-ord"><option value="val">Mejor valorados</option><option value="ventas">Más operaciones</option><option value="activos">Más inmuebles</option><option value="exp">Más experiencia</option></select></div>
+  </div>
+  <p class="muted" id="a-count" style="margin:0 0 14px"></p>
+  <div class="grid g3" id="a-list"></div>
+</div>
+<style>@media(max-width:900px){#a-filters{grid-template-columns:1fr 1fr!important}}</style>
+<div id="site-footer"></div>
+</body>
+</html>

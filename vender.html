@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Vender tu casa con un agente · Alboreda</title>
+<meta name="theme-color" content="#0d1626">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="marca/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</head>
+<body data-page="sell" data-nav="vender">
+<div id="site-header"></div>
+<section class="hero" style="--hero-img:url('https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=2000&q=70')">
+  <div class="wrap">
+    <div class="eyebrow">Para propietarios</div>
+    <h1>Vende con un agente que <em>responde por tu casa</em>.</h1>
+    <p class="lead">Un único agente, un plan de venta por escrito y la difusión de toda una red nacional. Sin sorpresas: sabrás en cada momento quién ha visitado tu casa y qué ha dicho.</p>
+    <a class="btn" href="#valoracion">Solicitar valoración gratuita</a>
+  </div>
+</section>
+<section class="block white"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">El método Alboreda</div><h2>Cómo vendemos tu inmueble</h2></div></div>
+  <div class="grid g4">
+    <div class="step"><div class="n">1</div><h3>Valoración</h3><p>Precio basado en comparables reales de cierre, no en anuncios.</p></div>
+    <div class="step"><div class="n">2</div><h3>Puesta en escena</h3><p>Fotografía profesional, plano, tour 3D y, si hace falta, home staging.</p></div>
+    <div class="step"><div class="n">3</div><h3>Difusión</h3><p>Web Alboreda, principales portales, redes, medios del grupo y la cartera de compradores de todos los agentes.</p></div>
+    <div class="step"><div class="n">4</div><h3>Cierre</h3><p>Visitas filtradas, negociación, arras, hipoteca del comprador y notaría. Informe semanal de actividad.</p></div>
+  </div>
+</div></section>
+<section class="block" id="valoracion"><div class="wrap">
+  <div class="grid g2" style="align-items:start">
+    <div class="panel" style="padding:30px">
+      <h2 style="font-family:var(--serif);font-size:28px;font-weight:600">Valoración gratuita</h2>
+      <p class="muted">Te la prepara un agente de tu zona en 48 horas.</p>
+      <form class="form" data-demo="Solicitud recibida. Un agente de tu zona te contactará para preparar la valoración.">
+        <div class="row"><div><label>Ciudad</label><select id="v-ciudad"></select></div><div><label>Tipo</label><select><option>Piso</option><option>Casa / chalet</option><option>Ático</option><option>Local</option><option>Terreno</option><option>Otro</option></select></div></div>
+        <div><label>Dirección (calle y número)</label><input required></div>
+        <div class="row"><div><label>Superficie (m²)</label><input type="number"></div><div><label>Dormitorios</label><input type="number"></div></div>
+        <div class="row"><div><label>Nombre</label><input required></div><div><label>Teléfono</label><input required></div></div>
+        <div><label>Email</label><input type="email" required></div>
+        <label class="check"><input type="checkbox" required> Acepto la política de privacidad</label>
+        <button class="btn block">Quiero mi valoración</button>
+      </form>
+    </div>
+    <div>
+      <div class="eyebrow">Agentes con más operaciones</div><h2 style="margin-bottom:18px">Ellos venden cada semana</h2>
+      <div class="grid" id="v-agentes"></div>
+    </div>
+  </div>
+</div></section>
+<div id="site-footer"></div>
+</body>
+</html>

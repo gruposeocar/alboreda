@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Únete como agente inmobiliario independiente · Alboreda</title>
+<meta name="theme-color" content="#0d1626">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="marca/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</head>
+<body data-page="join" data-nav="unete">
+<div id="site-header"></div>
+<section class="hero" style="--hero-img:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=70')">
+  <div class="wrap">
+    <div class="eyebrow">Para agentes inmobiliarios</div>
+    <h1>Tu propio negocio inmobiliario, <em>con el respaldo de una red</em>.</h1>
+    <p class="lead">En Alboreda eres independiente: tú eliges tu horario, tu zona y tus clientes. Nosotros ponemos la marca, el CRM, los leads, la formación y el soporte legal. Y te quedas con hasta el 100 % de tus honorarios.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#solicitud">Quiero unirme</a><a class="btn light" href="#calculadora">Calcular mis ingresos</a></div>
+    <div class="hero-stats"><div><b>hasta 100 %</b><span>de tus honorarios</span></div><div><b>0 €</b><span>de entrada en el plan Base</span></div><div><b>12</b><span>delegaciones de apoyo</span></div><div><b>30 días</b><span>de onboarding acompañado</span></div></div>
+  </div>
+</section>
+
+<section class="block white"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Qué incluye</div><h2>Todo lo que necesitas para vender más</h2></div></div>
+  <div class="grid g3">
+    <div class="step"><div class="n">⌂</div><h3>CRM Alboreda</h3><p>Captación, cartera, demandas, cruces automáticos, agenda de visitas, firma digital y difusión a portales con un clic.</p></div>
+    <div class="step"><div class="n">✦</div><h3>Leads de la red</h3><p>Los contactos de la web, los portales y los medios del grupo se reparten entre los agentes de cada zona.</p></div>
+    <div class="step"><div class="n">◎</div><h3>Marketing incluido</h3><p>Fotografía profesional, tours 3D, plantillas, campañas en redes y tu propia página de agente con reseñas.</p></div>
+    <div class="step"><div class="n">§</div><h3>Jurídico y financiación</h3><p>Contratos revisados, apoyo en arras y notaría, y acuerdos con entidades para la hipoteca de tus compradores.</p></div>
+    <div class="step"><div class="n">↗</div><h3>Formación continua</h3><p>Academia Alboreda: captación, negociación, valoración, fiscalidad inmobiliaria y mentoring con agentes senior.</p></div>
+    <div class="step"><div class="n">⇄</div><h3>Colaboración entre agentes</h3><p>Cartera compartida a nivel nacional: si tu comprador busca en otra ciudad, otro agente de la red le ayuda y compartís honorarios.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="planes"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Planes</div><h2>Elige cómo quieres crecer</h2><p>Sin permanencia. Puedes cambiar de plan cada trimestre.</p></div></div>
+  <div class="grid g3">
+    <div class="plan"><h3>Base</h3><div class="split">70 %<small> para ti</small></div><p class="muted">0 € al mes. Ideal para empezar o compaginar.</p><ul><li>CRM y página de agente</li><li>Leads de la red</li><li>Formación inicial</li><li>Soporte jurídico estándar</li></ul></div>
+    <div class="plan pop"><h3>Pro</h3><div class="split">85 %<small> para ti</small></div><p class="muted">149 €/mes. Para agentes con actividad constante.</p><ul><li>Todo lo del plan Base</li><li>Reportaje profesional y tour 3D</li><li>Campañas de captación por zona</li><li>Prioridad en el reparto de leads</li><li>Mentoring mensual</li></ul></div>
+    <div class="plan"><h3>Top</h3><div class="split">100 %<small> para ti</small></div><p class="muted">349 €/mes + 450 € por operación cerrada.</p><ul><li>Todo lo del plan Pro</li><li>Equipo propio bajo tu marca personal</li><li>Ingresos por agentes que incorpores</li><li>Acceso a la división de lujo y singulares</li></ul></div>
+  </div>
+</div></section>
+
+<section class="block white" id="calculadora"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Calculadora</div><h2>¿Cuánto ganarías en Alboreda?</h2></div></div>
+  <div class="earn">
+    <div>
+      <div class="seg" id="e-plan"><button data-v="base">Base 70 %</button><button data-v="pro" class="on">Pro 85 %</button><button data-v="top">Top 100 %</button></div>
+      <label>Precio medio de tus operaciones <span id="e-precio-v"></span></label><input type="range" id="e-precio" min="60000" max="800000" step="5000" value="180000">
+      <label>Operaciones al año <span id="e-ops-v"></span></label><input type="range" id="e-ops" min="1" max="40" value="10">
+      <label>Honorarios medios <span id="e-hon-v"></span></label><input type="range" id="e-hon" min="2" max="6" step="0.5" value="4">
+      <p class="small muted">Estimación orientativa antes de impuestos. Las condiciones definitivas figuran en el contrato de colaboración.</p>
+    </div>
+    <div class="res"><span>Tus ingresos netos estimados al año</span><b id="e-out"></b><span class="cmpline" id="e-bruto"></span><span class="cmpline" id="e-cmp"></span></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <div class="grid g2" style="align-items:start">
+    <div class="faq">
+      <div class="eyebrow">Preguntas frecuentes</div><h2 style="margin-bottom:20px">Lo que nos preguntan los agentes</h2>
+      <details open><summary>¿Necesito experiencia previa?</summary><p>No es imprescindible. Con el onboarding de 30 días, la Academia y un mentor senior asignado puedes empezar desde cero. Si ya tienes experiencia, la llevas contigo.</p></details>
+      <details><summary>¿Tengo que ser autónomo?</summary><p>Sí. Los agentes Alboreda son profesionales independientes que facturan a la red. Te ayudamos con el alta y la gestoría.</p></details>
+      <details><summary>¿Puedo traer mi cartera y mis clientes?</summary><p>Por supuesto. Tu cartera y tus clientes son tuyos, también si algún día decides salir.</p></details>
+      <details><summary>¿Hay zonas en exclusiva?</summary><p>No hay exclusividad territorial, pero el reparto de leads prioriza al agente especialista de cada zona y su valoración de clientes.</p></details>
+      <details><summary>¿Cómo funciona la colaboración entre agentes?</summary><p>Cualquier inmueble de la red puede venderse por otro agente. Los honorarios se reparten al 50 % entre el agente captador y el vendedor, de forma automática en el CRM.</p></details>
+    </div>
+    <div class="panel" id="solicitud" style="padding:30px">
+      <h2 style="font-family:var(--serif);font-size:28px;font-weight:600">Solicita tu entrevista</h2>
+      <p class="muted">Un director de delegación te llamará en menos de 48 horas.</p>
+      <form class="form" data-demo="Solicitud recibida. Un director de delegación te llamará en menos de 48 horas.">
+        <div class="row"><div><label>Nombre</label><input required></div><div><label>Apellidos</label><input required></div></div>
+        <div class="row"><div><label>Email</label><input type="email" required></div><div><label>Teléfono</label><input required></div></div>
+        <div class="row"><div><label>Delegación de interés</label><select id="j-del"></select></div><div><label>Experiencia</label><select><option>Sin experiencia</option><option>Menos de 2 años</option><option>2–5 años</option><option>Más de 5 años</option><option>Tengo mi propia agencia</option></select></div></div>
+        <div><label>Cuéntanos algo de ti</label><textarea></textarea></div>
+        <label class="check"><input type="checkbox" required> Acepto la política de privacidad</label>
+        <button class="btn block">Enviar solicitud</button>
+      </form>
+    </div>
+  </div>
+</div></section>
+<div id="site-footer"></div>
+</body>
+</html>

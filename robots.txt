@@ -1,0 +1,4 @@
+# Indexación bloqueada con <meta name="robots" content="noindex">.
+# No se bloquea aquí el rastreo para que Google pueda leer el noindex y retirar las URLs ya indexadas.
+User-agent: *
+Disallow:
