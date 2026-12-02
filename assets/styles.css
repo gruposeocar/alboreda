@@ -1,3 +1,6 @@
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/fuentes/inter-var-latin.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fuentes/fraunces-opsz.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: italic; font-weight: 100 900; font-display: swap; src: url("/fuentes/fraunces-opsz-italic.woff2") format("woff2"); }
 /* Alboreda — red de agentes inmobiliarios independientes */
 :root {
   --navy: #0d1626;
@@ -340,3 +343,64 @@ footer.site .legal { border-top: 1px solid rgba(255, 255, 255, .1); padding-top:
   .profile-hero .actions { margin-left: 0; }
   table.cmp th, table.cmp td { padding: 10px; font-size: 13px; }
 }
+
+/* ===== Páginas estáticas SEO (landings, fichas, oficinas) ===== */
+article.pcard .ph, article.lcard .ph { display: block; }
+.pcard h3 a, .lcard h3 a { color: inherit; }
+.pcard h3 a:hover, .lcard h3 a:hover { color: var(--accent-2); }
+.agent-mini a:hover b { text-decoration: underline; }
+.lnk { color: var(--accent-2); font-weight: 600; }
+.lnk:hover { text-decoration: underline; }
+.h4 { font-family: var(--font); font-size: 15px; margin: 18px 0 8px; }
+.landing { padding-bottom: 60px; }
+.land-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.land-head h1 { font-family: var(--font); font-size: clamp(24px, 3vw, 32px); font-weight: 700; margin: 0 0 4px; }
+.land-head p { margin: 0; }
+.chips-nav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 6px; scrollbar-width: thin; }
+.chips-nav a { white-space: nowrap; font-size: 13.5px; padding: 7px 13px; border-radius: 99px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+.chips-nav a:hover { border-color: var(--accent); }
+.chips-nav a.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.land-grid { display: grid; grid-template-columns: 1fr 300px; gap: 28px; margin-top: 22px; align-items: start; }
+.land-side { position: sticky; top: 86px; }
+.del-box { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.del-box h3 { font-family: var(--font); font-size: 18px; margin: 0 0 4px; }
+.del-box .eyebrow { margin-bottom: 4px; }
+.del-box .avs { display: flex; flex-wrap: wrap; gap: 6px; }
+a.pager-a, .pager a, .pager span { min-width: 40px; height: 40px; display: inline-grid; place-items: center; padding: 0 8px; border: 1px solid var(--line); background: #fff; border-radius: 9px; font-weight: 600; }
+.pager span.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.pager a:hover { border-color: var(--accent); }
+.seo-block { margin-top: 46px; }
+.seo-block h2 { font-size: clamp(21px, 2.4vw, 26px); margin: 0 0 12px; }
+.seo-block > p, .seo-block p { color: #37445a; max-width: 760px; }
+table.stats { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); margin: 14px 0 8px; }
+table.stats th, table.stats td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+table.stats th { color: var(--muted); font-weight: 500; width: 46%; }
+table.stats td { font-weight: 600; }
+table.stats tr:last-child th, table.stats tr:last-child td { border: 0; }
+.related { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 26px; margin-top: 46px; padding-top: 30px; border-top: 1px solid var(--line); }
+.related h3, .related h2 { font-family: var(--font); font-size: 16px; margin: 0 0 10px; }
+.related a { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 14px; color: #37445a; border-bottom: 1px dashed var(--line); }
+.related a:hover { color: var(--accent-2); }
+.related a span, .geo-index a span, .related-inline a span { color: var(--muted); font-size: 12.5px; }
+.geo-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 26px; margin: 18px 0 8px; }
+.geo-index h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; }
+.geo-index h4 a { display: inline; border: 0; padding: 0; color: inherit; }
+.geo-index a { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 14px; }
+.geo-index a:hover { color: var(--accent-2); }
+.related-inline { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; }
+.related-inline a { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.related-inline a:hover { color: var(--accent-2); }
+.sold-banner { background: #fff4e5; border: 1px solid #f6c38f; color: #6b3b0c; border-radius: 12px; padding: 14px 18px; margin: 0 0 16px; font-size: 14.5px; }
+.sold-banner a { color: var(--accent-2); font-weight: 600; }
+.lazy-map { height: 300px; border-radius: 12px; background: #e7ecf2 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M0 20h40M20 0v40" stroke="%23d3dae4" stroke-width="1"/></svg>'); display: grid; place-items: center; z-index: 1; position: relative; }
+.lazy-map.on { display: block; }
+#delmap.lazy-map { height: 460px; border-radius: 18px; }
+dl.nap { margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 10px 14px; font-size: 14.5px; }
+dl.nap dt { color: var(--muted); }
+dl.nap dd { margin: 0; font-weight: 500; }
+.svc h3 { font-family: var(--font); font-size: 16px; margin: 0 0 6px; }
+.svc p { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
+footer.site .seo-cols { padding-bottom: 30px; border-bottom: 1px solid rgba(255, 255, 255, .1); grid-template-columns: repeat(4, 1fr); }
+footer.site .seo-cols a { font-size: 13px; }
+@media (max-width: 1080px) { .land-grid { grid-template-columns: 1fr; } .land-side { position: static; } }
+@media (max-width: 900px) { footer.site .seo-cols { grid-template-columns: 1fr 1fr; } dl.nap { grid-template-columns: 1fr; gap: 2px; } dl.nap dd { margin-bottom: 8px; } }

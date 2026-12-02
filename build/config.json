@@ -1,0 +1,7 @@
+{
+  "site": "https://alboreda.com",
+  "indexable": false,
+  "porPagina": 20,
+  "minimoIndexable": 3,
+  "minimoBarrio": 3
+}

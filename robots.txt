@@ -1,4 +1,7 @@
-# Indexación bloqueada con <meta name="robots" content="noindex">.
-# No se bloquea aquí el rastreo para que Google pueda leer el noindex y retirar las URLs ya indexadas.
+# Web en modo demostración: las páginas llevan <meta name="robots" content="noindex">.
+# No se bloquea el rastreo para que los buscadores puedan leer el noindex.
 User-agent: *
-Disallow:
+Disallow: /crm/
+Disallow: /build/
+
+Sitemap: https://alboreda.com/sitemap.xml

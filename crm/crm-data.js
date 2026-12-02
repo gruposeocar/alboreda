@@ -52,7 +52,7 @@
   W.inmuebles.forEach(function (p) {
     var prop = nuevoContacto('Propietario', p.agente, {});
     inmuebles[p.ref] = {
-      estado: 'Disponible', propietario: prop.id, captado: dia(-ri(5, 200)), honorarios: p.op === 'alquiler' ? 100 : pick([3, 3.5, 4, 4, 5]),
+      estado: p.estado === 'Disponible' ? 'Disponible' : p.estado, propietario: prop.id, captado: dia(-ri(5, 200)), honorarios: p.op === 'alquiler' ? 100 : pick([3, 3.5, 4, 4, 5]),
       honorariosTipo: p.op === 'alquiler' ? 'mensualidad' : 'porcentaje',
       precioMinimo: p.op === 'venta' ? Math.round(p.precio * (0.9 + rnd() * 0.07) / 1000) * 1000 : p.precio,
       publicado: true, portales: chance(0.8), visitas: ri(0, 24), consultas: ri(0, 60), llaves: chance(0.6), notas: ''
@@ -170,7 +170,7 @@
   });
 
   window.CRM_SEED = {
-    version: 4,
+    version: 5,
     usuarios: usuarios, planes: planes, contactos: contactos, inmuebles: inmuebles, demandas: demandas,
     leads: leads, eventos: eventos, operaciones: operaciones, tareas: tareas, hoy: HOY.toISOString(),
     altas: [], historial: []

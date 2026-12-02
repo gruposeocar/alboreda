@@ -22,7 +22,9 @@
   var EXT = ['1600596542815-ffad4c1539a9', '1600585154340-be6161a56a0c', '1564013799919-ab600027ffc6', '1512917774080-9991f1c4c750', '1568605114967-8130f3a36994', '1570129477492-45c003edd2be', '1613490493576-7fde63acd811', '1580587771525-78b9dba3b914', '1605276374104-dee2a0ed3cd6', '1600047509807-ba8f99d2cdde', '1583608205776-bfd35f0d9f83', '1449844908441-8829872d2607', '1558036117-15d82a90b9b1', '1523217582562-09d0def993a6', '1416331108676-a22ccb276e35', '1572120360610-d971b9d7767c', '1494526585095-c41746248156', '1576941089067-2de3c901e126', '1598228723793-52759bba239c'];
   var FLAT = ['1545324418-cc1a3fa10c00', '1460317442991-0ec209397118', '1574362848149-11496d93a7c7', '1600563438938-a9a27216b4f5'];
   var INT = ['1502672260266-1c1ef2d93688', '1522708323590-d24dbb6b0267', '1493809842364-78817add7ffb', '1484154218962-a197022b5858', '1560448204-e02f11c3d0e2', '1505691938895-1758d7feb511', '1586023492125-27b2c045efd7', '1600607687939-ce8a6c25118c', '1600566753190-17f0baa2a6c3', '1554995207-c18c203602cb', '1556909114-f6e7ad7d3136', '1600210492486-724fe5c67fb0', '1616594039964-ae9021a400a0', '1618221195710-dd6b41faaea6', '1600573472550-8090b5e0745e', '1631679706909-1844bbd07221', '1510627489930-0c1b0bfb6785'];
-  function img(id, w) { return U + id + '?auto=format&fit=crop&w=' + (w || 900) + '&q=70'; }
+  var SIZES = [480, 960, 1600];
+  function img(id, w) { w = w || 900; var s = w <= 520 ? 480 : w <= 1000 ? 960 : 1600; return '/img/' + id + '-' + s + '.webp'; }
+  function imgRemote(id, w) { return U + id + '?auto=format&fm=webp&fit=crop&w=' + w + '&q=72'; }
 
   // ---------- Geografía ----------
   // [ciudad, provincia, comunidad, lat, lng, nivel de precio €/m2 venta, peso, zonas]
@@ -299,13 +301,30 @@
     return out;
   }
 
+
+  // ---------- Slugs y URLs (SEO) ----------
+  function slugify(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ñ/g, 'n').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  var rndEstado = mulberry32(4242);
+  inmuebles.forEach(function (p) {
+    p.estadoConservacion = p.estado;
+    p.estado = rndEstado() < 0.03 ? (p.op === 'venta' ? 'Vendido' : 'Alquilado') : 'Disponible';
+    var base = p.tipo + ' en ' + (p.op === 'venta' ? 'venta' : 'alquiler') + (p.hab ? ' ' + p.hab + ' dormitorios' : '') + ' ' + p.zona + ' ' + p.ciudad;
+    p.slug = slugify(base) + '-' + p.ref.toLowerCase();
+    p.url = '/inmueble/' + p.slug + '/';
+  });
+  agentes.forEach(function (a) { a.url = '/agentes/' + a.slug + '/'; });
+  // stats sólo con inmuebles disponibles
+  var porAg2 = {}; inmuebles.forEach(function (p) { if (p.estado === 'Disponible') porAg2[p.agente] = (porAg2[p.agente] || 0) + 1; });
+  agentes.forEach(function (a) { a.activos = porAg2[a.id] || 0; });
+
   window.ALBOREDA = {
-    ciudades: CIUDADES.map(function (c) { return { ciudad: c[0], provincia: c[1], comunidad: c[2], lat: c[3], lng: c[4], zonas: c[7] }; }),
+    ciudades: CIUDADES.map(function (c) { return { ciudad: c[0], slug: slugify(c[0]), provincia: c[1], comunidad: c[2], lat: c[3], lng: c[4], zonas: c[7] }; }),
+    slugify: slugify,
     delegaciones: DELEGACIONES.map(function (d) {
       var c = CIUDADES.filter(function (x) { return x[0] === d.ciudad; })[0];
       d.lat = c[3]; d.lng = c[4];
       d.agentes = agentes.filter(function (a) { return a.delegacion === d.id; }).length;
-      d.inmuebles = inmuebles.filter(function (p) { return DEL_DE[p.ciudad] === d.id; }).length;
+      d.inmuebles = inmuebles.filter(function (p) { return DEL_DE[p.ciudad] === d.id && p.estado === 'Disponible'; }).length;
       d.ciudades = Object.keys(DEL_DE).filter(function (x) { return DEL_DE[x] === d.id; });
       return d;
     }),
@@ -314,6 +333,9 @@
     tipos: TIPOS.map(function (t) { return t[0]; }),
     especialidades: ESPECIALIDADES,
     resenasDe: resenasDe,
-    img: img
+    img: img,
+    imgRemote: imgRemote,
+    sizes: SIZES,
+    fotosTodas: EXT.concat(FLAT, INT, ['1500382017468-9049fed747ef', '1501785888041-af3ef285b470'])
   };
 })();
