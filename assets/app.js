@@ -85,7 +85,7 @@
     return '<div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div>' +
       '<header class="site"><div class="wrap"><a class="logo" href="index.html">' + LOGO + '<span>Alboreda<small>Red de agentes</small></span></a>' +
       '<nav class="main">' + links.map(function (l) { return '<a href="' + l[0] + '"' + (l[2] === active ? ' class="on"' : '') + '>' + l[1] + '</a>'; }).join('') + '</nav>' +
-      '<div class="head-cta"><a class="link" href="favoritos.html">♡ Favoritos</a><a class="link" href="https://crm.alboreda.com">Acceso agentes</a><a class="btn sm" href="vender.html">Valora tu casa</a></div>' +
+      '<div class="head-cta"><a class="link" href="favoritos.html">♡ Favoritos</a><a class="link" href="/crm/">Acceso agentes</a><a class="btn sm" href="vender.html">Valora tu casa</a></div>' +
       '<button class="burger" aria-label="Menú">☰</button></div></header>';
   }
   function footer() {
@@ -93,7 +93,7 @@
     return '<footer class="site"><div class="wrap"><div class="cols">' +
       '<div><a class="logo" href="index.html" style="color:#fff">' + LOGO + '<span>Alboreda<small>Red de agentes</small></span></a><p style="margin-top:14px;max-width:320px">Red nacional de agentes inmobiliarios independientes. Profesionales con nombre y apellidos, respaldados por una marca, tecnología y formación.</p></div>' +
       '<div><h4>Compradores</h4><a href="inmuebles.html?op=venta">Comprar vivienda</a><a href="inmuebles.html?op=alquiler">Alquilar</a><a href="inmuebles.html?tipo=Local">Locales y oficinas</a><a href="agentes.html">Encuentra tu agente</a><a href="favoritos.html">Mis favoritos</a></div>' +
-      '<div><h4>Propietarios y agentes</h4><a href="vender.html">Vender con Alboreda</a><a href="vender.html#valoracion">Valoración gratuita</a><a href="unete.html">Únete como agente</a><a href="unete.html#planes">Planes de comisión</a><a href="https://crm.alboreda.com">Acceso agentes (CRM)</a></div>' +
+      '<div><h4>Propietarios y agentes</h4><a href="vender.html">Vender con Alboreda</a><a href="vender.html#valoracion">Valoración gratuita</a><a href="unete.html">Únete como agente</a><a href="unete.html#planes">Planes de comisión</a><a href="/crm/">Acceso agentes (CRM)</a></div>' +
       '<div><h4>Delegaciones</h4>' + dels + '<a href="delegaciones.html">Ver todas →</a></div>' +
       '</div><div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · Praza das Atochas 10, 15001 A Coruña</span><span>Aviso legal · Privacidad · Cookies</span></div></div></footer>';
   }
