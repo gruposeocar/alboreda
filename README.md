@@ -21,7 +21,8 @@ Lee `assets/data.js` y `build/config.json` y escribe:
 | `…/pagina-2/` | Paginación indexable |
 | `/inmueble/{slug}-{ref}/` | Ficha. Los vendidos/alquilados quedan con aviso, `noindex, follow` y alternativas |
 | `/agentes/` y `/agentes/{slug}/` | Directorio y perfiles de agente |
-| `/inmobiliaria/` y `/inmobiliaria/{ciudad}/` | Oficinas: dirección, teléfono, horario, mapa, agentes, reseñas, schema `RealEstateAgent` |
+| `/inmobiliaria/{oficina}/` (p. ej. `/inmobiliaria/ferrolterra/`) | Página de cada oficina con el nombre de la delegación: dirección, teléfono, horario, mapa, equipo, reseñas, schema `RealEstateAgent`. Es la URL que va en Google Business Profile |
+| `/inmobiliaria/{ciudad}/` | «Inmobiliaria en Narón»: página local de cada ciudad, enlazada a su oficina |
 | `sitemap.xml` (+ `sitemap-paginas`, `-zonas`, `-inmuebles`, `-agentes`) | Solo URLs indexables |
 
 También reescribe la cabecera, el pie, `robots` y `canonical` de las páginas raíz y pinta la portada.
