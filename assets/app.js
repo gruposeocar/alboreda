@@ -170,10 +170,12 @@
 
   // ---------- INICIO (HTML ya pintado; el buscador lleva a las URLs limpias) ----------
   var CATS = [['pisos', ['Piso', 'Ático', 'Dúplex', 'Estudio']], ['casas', ['Casa', 'Chalet', 'Adosado', 'Finca rústica']], ['locales', ['Local', 'Oficina']], ['terrenos', ['Terreno']], ['garajes', ['Garaje']]];
-  pages.home = function () {
-    var op = 'venta', C = window.ALB_CIUDADES || [];
+  function buscadorCaja() {
+    if (!$('.searchbox') || !$('#home-search')) return;
+    var act = $('.searchbox .tabs button.on');
+    var op = (act && act.dataset.op) || 'venta', C = window.ALB_CIUDADES || [];
     $$('.searchbox .tabs button').forEach(function (b) { b.onclick = function () { $$('.searchbox .tabs button').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); op = b.dataset.op; }; });
-    $('#ciudades-dl').innerHTML = C.map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
+    if ($('#ciudades-dl')) $('#ciudades-dl').innerHTML = C.map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
     $('#home-search').onsubmit = function (e) {
       e.preventDefault();
       var q = norm($('#hs-q').value.trim()), t = $('#hs-tipo').value, mx = $('#hs-max').value;
@@ -376,6 +378,7 @@
     var page = document.body.dataset.page;
     var bg = $('.burger'); if (bg) bg.onclick = function () { $('header.site').classList.toggle('open'); };
     if (pages[page]) pages[page]();
+    buscadorCaja();
     paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps();
     var sh = $('[data-share]'); if (sh) sh.onclick = function () { if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(function () {}); else { if (navigator.clipboard) navigator.clipboard.writeText(location.href); toast('Enlace copiado'); } };
   }

@@ -3,5 +3,7 @@
   "indexable": false,
   "porPagina": 20,
   "minimoIndexable": 3,
-  "minimoBarrio": 3
+  "minimoBarrio": 3,
+  "telefono": "651 60 80 60",
+  "horario": "Lunes a viernes de 9:30 a 14:00 y de 16:30 a 20:00. Sábados de 10:00 a 13:30."
 }
