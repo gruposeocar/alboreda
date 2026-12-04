@@ -326,6 +326,8 @@
       d.agentes = agentes.filter(function (a) { return a.delegacion === d.id; }).length;
       d.inmuebles = inmuebles.filter(function (p) { return DEL_DE[p.ciudad] === d.id && p.estado === 'Disponible'; }).length;
       d.ciudades = Object.keys(DEL_DE).filter(function (x) { return DEL_DE[x] === d.id; });
+      d.url = '/inmobiliaria/' + slugify(d.nombre.replace(' · Sede central', '')) + '/';
+      d.marca = 'Alboreda Inmobiliaria ' + d.nombre.replace(' · Sede central', '');
       return d;
     }),
     agentes: agentes,

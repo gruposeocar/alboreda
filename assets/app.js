@@ -62,17 +62,17 @@
   function alt(p) { return p.tipo + (p.op === 'venta' ? ' en venta' : ' en alquiler') + ' en ' + p.zona + ', ' + p.ciudad; }
   function favBtn(p) { return '<button class="fav" data-ref="' + p.ref + '" aria-label="Guardar en favoritos">♡</button>'; }
   function pcard(p) {
-    var a = by.ag[p.agente];
+    var d = by.del[by.ag[p.agente].delegacion];
     return '<article class="pcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div><span class="tag dark count">📷 ' + p.fotos.length + '</span></a>' +
       '<div class="bd"><div class="price">' + precioTxt(p) + (p.bajada ? '<span class="drop">↓ ' + eur(p.bajada) + '</span>' : '') + '</div><h3><a href="' + p.url + '">' + esc(p.titulo) + '</a></h3><div class="feats">' + feats(p) + '</div>' +
-      '<div class="agent-mini">' + av(a, 'xs') + '<div><a href="' + a.url + '"><b>' + esc(a.nombreCompleto) + '</b></a> <span class="muted">· Agente Alboreda</span></div></div></div></article>';
+      '<div class="agent-mini"><div><a href="' + d.url + '"><b>' + esc(d.marca) + '</b></a></div></div></div></article>';
   }
   function lcard(p) {
-    var a = by.ag[p.agente], d = by.del[a.delegacion];
+    var d = by.del[by.ag[p.agente].delegacion];
     return '<article class="lcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:900px) 100vw, 330px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div></a>' +
       '<div class="bd"><div class="price">' + precioTxt(p) + (p.bajada ? '<span class="drop">↓ ' + eur(p.bajada) + '</span>' : '') + '</div><h3><a href="' + p.url + '">' + esc(p.titulo) + '</a></h3><div class="feats">' + feats(p) + '</div>' +
       '<p class="ex">' + esc(p.descripcion.slice(0, 2).join(' ')) + '</p>' +
-      '<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0">' + av(a, 'xs') + '<div><a href="' + a.url + '"><b>' + esc(a.nombreCompleto) + '</b></a><br><span class="muted small">' + esc(delNombre(d)) + '</span></div></div><a class="btn sm ghost" href="' + p.url + '#contacto">Contactar</a></div></div></article>';
+      '<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="' + d.url + '"><b>' + esc(d.marca) + '</b></a></div></div><a class="btn sm ghost" href="' + p.url + '#contacto">Contactar</a></div></div></article>';
   }
   function acard(a) {
     var d = by.del[a.delegacion];

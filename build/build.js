@@ -134,17 +134,17 @@ const precioTxt = p => eur(p.precio) + (p.op === 'alquiler' ? '<small>/mes</smal
 const altTxt = (p, i) => `${p.tipo} ${OPS[p.op].txt} en ${p.zona}, ${p.ciudad}${i ? ' – foto ' + (i + 1) : ''}`;
 const favBtn = p => `<button class="fav" data-ref="${p.ref}" aria-label="Guardar en favoritos">♡</button>`;
 function pcard(p) {
-  const a = AG[p.agente];
+  const d = DEL[AG[p.agente].delegacion];
   return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph"><img loading="lazy" decoding="async" src="${img(p.fotos[0], 480)}" srcset="${srcset(p.fotos[0])}" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="${esc(altTxt(p))}"><div class="badges">${badges(p)}</div><span class="tag dark count">📷 ${p.fotos.length}</span></a>` +
     `<div class="bd"><div class="price">${precioTxt(p)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(p.titulo)}</a></h3><div class="feats">${feats(p)}</div>` +
-    `<div class="agent-mini">${av(a, 'xs')}<div><a href="${a.url}"><b>${esc(a.nombreCompleto)}</b></a> <span class="muted">· Agente Alboreda</span></div></div></div></article>`;
+    `<div class="agent-mini"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div></div></article>`;
 }
 function lcard(p, eager) {
-  const a = AG[p.agente], d = DEL[a.delegacion];
+  const d = DEL[AG[p.agente].delegacion];
   return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph"><img ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${img(p.fotos[0], 480)}" srcset="${srcset(p.fotos[0])}" sizes="(max-width:900px) 100vw, 330px" width="480" height="360" alt="${esc(altTxt(p))}"><div class="badges">${badges(p)}</div></a>` +
     `<div class="bd"><div class="price">${precioTxt(p)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(p.titulo)}</a></h3><div class="feats">${feats(p)}</div>` +
     `<p class="ex">${esc(p.descripcion.slice(0, 2).join(' '))}</p>` +
-    `<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0">${av(a, 'xs')}<div><a href="${a.url}"><b>${esc(a.nombreCompleto)}</b></a><br><span class="muted small">${esc(delNombre(d))}</span></div></div><a class="btn sm ghost" href="${p.url}#contacto">Contactar</a></div></div></article>`;
+    `<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div><a class="btn sm ghost" href="${p.url}#contacto">Contactar</a></div></div></article>`;
 }
 function acard(a) {
   const d = DEL[a.delegacion];
