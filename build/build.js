@@ -25,6 +25,8 @@ function robots(indexable) { return !CFG.indexable ? NOINDEX : indexable ? 'inde
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = n => Math.round(n).toLocaleString('es-ES') + ' €';
 const num = n => Number(n).toLocaleString('es-ES');
+// [ciudad, slug, provincia] para el buscador del navegador (portada y landings)
+const ciudadesJS = () => D.ciudades.map(c => [c.ciudad, c.slug, c.provincia]);
 const slug = D.slugify;
 const img = (id, w) => D.img(id, w);
 const srcset = id => `${img(id, 480)} 480w, ${img(id, 960)} 960w`;
@@ -50,7 +52,10 @@ function write(urlPath, html) {
 }
 function rmrf(p) { if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true }); }
 function delNombre(d) { return d.nombre.replace(' · Sede central', ''); }
-function parseDir(d) { const m = d.direccion.match(/^(.*) · (\d{5}) (.*)$/); return m ? { calle: m[1], cp: m[2], localidad: m[3] } : { calle: d.direccion, cp: '', localidad: d.ciudad }; }
+// Las delegaciones no tienen oficina de cara al público: ni dirección ni mapa.
+// El teléfono y el horario son los mismos para todas (build/config.json).
+function delMarca(d) { return 'Alboreda Inmobiliaria ' + delNombre(d); }
+const TEL = CFG.telefono || '', HORARIO_TXT = CFG.horario || '';
 
 // ---------------- categorías ----------------
 const OPS = { venta: { slug: 'en-venta', txt: 'en venta' }, alquiler: { slug: 'en-alquiler', txt: 'en alquiler' } };
@@ -87,9 +92,9 @@ const countCiudad = (cat, op, ciudad) => (ZONAS.get(zkey(cat, op, ciudad)) || []
 // ---------------- componentes HTML ----------------
 const LOGO = '<svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#d7a56b" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="42" height="42" stroke-width="2"/><path d="M14 35 24 13l10 22" stroke-width="2.6"/><path d="M8 28h32" stroke-width="2.6"/></g></svg>';
 function header(active) {
-  const links = [['/pisos-en-venta/', 'Comprar', 'comprar'], ['/pisos-en-alquiler/', 'Alquilar', 'alquilar'], ['/agentes/', 'Agentes', 'agentes'], ['/vender.html', 'Vender', 'vender'], ['/inmobiliaria/', 'Inmobiliarias', 'inmobiliarias'], ['/unete.html', 'Únete como agente', 'unete']];
+  const links = [['/pisos-en-venta/', 'Comprar', 'comprar'], ['/pisos-en-alquiler/', 'Alquilar', 'alquilar'], ['/agentes/', 'Agentes', 'agentes'], ['/vender.html', 'Vender', 'vender'], ['/inmobiliaria/', 'Delegaciones', 'inmobiliarias'], ['/unete.html', 'Trabaja con nosotros', 'unete']];
   return '<div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div>' +
-    '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda<small>Red de agentes</small></span></a>' +
+    '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda<small>Inmobiliaria</small></span></a>' +
     '<nav class="main" aria-label="Principal">' + links.map(l => `<a href="${l[0]}"${l[2] === active ? ' class="on" aria-current="page"' : ''}>${l[1]}</a>`).join('') + '</nav>' +
     '<div class="head-cta"><a class="link" href="/favoritos.html">♡ Favoritos</a><a class="link" href="/crm/" rel="nofollow">Acceso agentes</a><a class="btn sm" href="/vender.html">Valora tu casa</a></div>' +
     '<button class="burger" aria-label="Menú">☰</button></div></header>';
@@ -101,7 +106,7 @@ function footer() {
   return '<footer class="site"><div class="wrap">' +
     '<div class="cols seo-cols"><div><h4>Pisos en venta</h4>' + top(P, 'venta') + '</div><div><h4>Pisos en alquiler</h4>' + top(P, 'alquiler') + '</div><div><h4>Casas en venta</h4>' + top(C, 'venta') + '</div>' +
     '<div><h4>Inmobiliarias</h4>' + D.delegaciones.slice(0, 8).map(d => `<a href="${cityUrl(d.ciudad)}">Inmobiliaria en ${esc(d.ciudad)}</a>`).join('') + '<a href="/inmobiliaria/">Todas las oficinas →</a></div></div>' +
-    '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda<small>Red de agentes</small></span></a><p style="margin-top:14px;max-width:320px">Red nacional de agentes inmobiliarios independientes. Profesionales con nombre y apellidos, respaldados por una marca, tecnología y formación.</p></div>' +
+    '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda<small>Inmobiliaria</small></span></a><p style="margin-top:14px;max-width:320px">Inmobiliaria con delegaciones en toda España. Profesionales con nombre y apellidos, una sola forma de trabajar y la misma garantía en toda nuestra red.</p></div>' +
     '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a></div>' +
     '<div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a><a href="/crm/" rel="nofollow">Acceso agentes (CRM)</a></div>' +
     '<div><h4>Alboreda</h4><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
@@ -147,7 +152,7 @@ function acard(a) {
     `<div class="stars">${stars(a.valoracion)}<span>${a.valoracion.toFixed(1)} (${a.resenas})</span></div></div></div>` +
     `<div class="chips">${a.especialidades.map(e => `<span class="chip">${esc(e)}</span>`).join('')}</div>` +
     `<div class="kpis"><div><b>${a.activos}</b><span>en cartera</span></div><div><b>${a.ventas12m}</b><span>operaciones 12m</span></div><div><b>${a.anios}</b><span>años exp.</span></div></div>` +
-    `<div class="small muted">Delegación ${esc(delNombre(d))} · ${esc(a.idiomas.join(', '))}</div></a>`;
+    `<div class="small muted">${esc(delMarca(d))} · ${esc(a.idiomas.join(', '))}</div></a>`;
 }
 function crumbsHTML(items) {
   return '<nav class="crumbs" aria-label="Migas de pan">' + items.map((it, i) => i < items.length - 1 ? `<a href="${it[1]}">${esc(it[0])}</a>` : `<span aria-current="page">${esc(it[0])}</span>`).join(' › ') + '</nav>';
@@ -192,12 +197,33 @@ ${o.preload ? `<link rel="preload" as="image" href="${o.preload}" fetchpriority=
 ${ld}
 </head>
 <body data-page="${o.pageType || 'static'}">
+${o.pageType === 'landing' ? `<script>window.ALB_CIUDADES=${JSON.stringify(ciudadesJS())};</script>` : ''}
 ${header(o.nav || '')}
 ${o.body}
 ${footer()}
 </body>
 </html>
 `;
+}
+
+// Buscador de la portada, reutilizado en las landings con el tipo, la operación
+// y el lugar ya puestos. Las zonas se bajan al pie: arriba van los anuncios y el
+// filtro, como en los portales (Diego, 04/12/2026).
+const PRECIOS = { venta: [100000, 150000, 200000, 300000, 500000, 1000000], alquiler: [500, 700, 900, 1200, 1800, 3000] };
+const TIPO_DE_CAT = { pisos: 'Piso', casas: 'Casa', locales: 'Local', terrenos: 'Terreno', garajes: 'Garaje' };
+function buscadorHTML(cat, op, c, level) {
+  const lugar = level === 'hub' ? '' : level === 'prov' ? c.provincia : c.ciudad;
+  const tipoSel = TIPO_DE_CAT[cat.key] || '';
+  const tipos = ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex', 'Local', 'Oficina', 'Terreno', 'Garaje'];
+  const ops = [['venta', 'Comprar'], ['alquiler', 'Alquilar']];
+  return `<div class="searchbox landing-search">
+<div class="tabs">${ops.map(([o, t]) => `<button class="${o === op ? 'on' : ''}" data-op="${o}">${t}</button>`).join('')}<a class="btn sm ghost" style="margin-left:auto" href="/inmuebles.html?op=${op}" rel="nofollow">Más filtros y mapa</a></div>
+<form id="home-search">
+<div class="field"><label>Dónde</label><input id="hs-q" list="ciudades-dl" placeholder="Ciudad, provincia o barrio" value="${esc(lugar)}"><datalist id="ciudades-dl"></datalist></div>
+<div class="field"><label>Tipo</label><select id="hs-tipo"><option value="">Todos</option>${tipos.map(t => `<option${t === tipoSel ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+<div class="field"><label>Precio máximo</label><select id="hs-max"><option value="">Sin límite</option>${PRECIOS[op].map(v => `<option value="${v}">${num(v)} €${op === 'alquiler' ? '/mes' : ''}</option>`).join('')}</select></div>
+<button class="btn" style="padding:0 28px">Buscar</button>
+</form></div>`;
 }
 
 // ---------------- textos locales ----------------
@@ -274,7 +300,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
       (S.n ? `<table class="stats"><tbody><tr><th>Anuncios activos</th><td>${S.n}</td></tr><tr><th>Precio medio</th><td>${eur(S.medio)}${op === 'alquiler' ? '/mes' : ''}</td></tr><tr><th>Precio por m²</th><td>${ppmTxt(S.ppm, op)}</td></tr><tr><th>Superficie media</th><td>${num(Math.round(S.m2))} m²</td></tr>` + (cat.core ? `<tr><th>Por dormitorios</th><td>1: ${dist[0]} · 2: ${dist[1]} · 3: ${dist[2]} · 4 o más: ${dist[3]}</td></tr>` : '') + '</tbody></table><p class="small muted">Datos calculados con los anuncios activos de la red Alboreda. Se actualizan cada vez que se regenera la web.</p>' : '') +
       `</div><div><h2>Preguntas frecuentes</h2>${faqHTML(faq)}</div></div></section>`;
   } else {
-    contenido = `<section class="seo-block"><h2>${esc(cat.Pl)} ${OPS[op].txt} con agentes independientes</h2><p>Todos los ${esc(cat.pl)} de esta página los gestiona un único agente Alboreda: sin anuncios duplicados ni inmuebles ya vendidos. Elige tu ciudad para ver la oferta, los precios medios y los agentes que conocen cada barrio.</p></section>`;
+    contenido = `<section class="seo-block"><h2>${esc(cat.Pl)} ${OPS[op].txt} con Alboreda</h2><p>Todos los ${esc(cat.pl)} de esta página los gestiona un único agente Alboreda: sin anuncios duplicados ni inmuebles ya vendidos. Elige tu ciudad para ver la oferta, los precios medios y los agentes que conocen cada barrio.</p></section>`;
   }
 
   // relacionados
@@ -309,12 +335,13 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
     const searchQ = new URLSearchParams({ op: op }); if (c && level !== 'hub') searchQ.set('q', level === 'prov' ? c.provincia : c.ciudad); if (cat.tipos.length === 1) searchQ.set('tipo', cat.tipos[0]);
     const body = `<div class="wrap landing">${crumbsHTML(crumbs)}
 <div class="land-head"><div><h1>${esc(h1)}${pg > 1 ? ` <span class="muted" style="font-weight:500">· página ${pg}</span>` : ''}</h1><p class="muted">${sub}</p></div><a class="btn ghost sm" href="/inmuebles.html?${searchQ}" rel="nofollow">⚙ Más filtros y mapa</a></div>
-${tiposNav}${barriosNav}
+${buscadorHTML(cat, op, c, level)}
+${tiposNav}
 <div class="land-grid"><main>${listHTML}${pager}</main><div class="land-side">${delBox}</div></div>
-${pg === 1 ? contenido : ''}${rel}</div>`;
+${pg === 1 ? contenido : ''}${pg === 1 ? barriosNav : ''}${rel}</div>`;
     const ld = [crumbsLD(crumbs), slice.length ? { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: S.n, itemListElement: slice.map((p, i) => ({ '@type': 'ListItem', position: (pg - 1) * CFG.porPagina + i + 1, url: SITE + p.url, name: p.titulo })) } : null, pg === 1 ? faqLD(faq) : null];
     const title = `${h1}${pg > 1 ? ' · Página ' + pg : ''}${S.n ? ` · ${S.n} ${plural(S.n, 'anuncio', 'anuncios')} desde ${eur(S.min)}` : ''} | Alboreda`;
-    const desc = S.n ? `${S.n} ${cat.pl} ${OPS[op].txt} en ${lugarCorto} con agentes inmobiliarios independientes Alboreda. Precio medio ${eur(S.medio)}${op === 'alquiler' ? '/mes' : ''}, ${ppmTxt(S.ppm, op)}. Fotos, características y visita con tu agente.` : `${h1}: deja tu búsqueda a los agentes Alboreda de la zona y te avisarán de los nuevos inmuebles.`;
+    const desc = S.n ? `${S.n} ${cat.pl} ${OPS[op].txt} en ${lugarCorto} con Alboreda Inmobiliaria. Precio medio ${eur(S.medio)}${op === 'alquiler' ? '/mes' : ''}, ${ppmTxt(S.ppm, op)}. Fotos, características y visita con tu agente.` : `${h1}: deja tu búsqueda a los agentes Alboreda de la zona y te avisarán de los nuevos inmuebles.`;
     write(pPath, page({ path: pPath, title, desc, robots: robots(indexable), body, ld, nav: op === 'alquiler' ? 'alquilar' : 'comprar', pageType: 'landing', prev: pg > 1 ? (pg === 2 ? rootPath : rootPath + 'pagina-' + (pg - 1) + '/') : null, next: pg < pages ? rootPath + 'pagina-' + (pg + 1) + '/' : null, preload: slice.length ? img(slice[0].fotos[0], 480) : null, ogImage: slice.length ? img(slice[0].fotos[0], 960) : null }));
     if (indexable) sitemap.zonas.push({ loc: pPath, lastmod: sorted.length ? sorted[0].fecha : HOY, prio: level === 'ciudad' ? '0.8' : level === 'barrio' ? '0.6' : '0.7' });
   }
@@ -395,7 +422,7 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
 <section class="panel"><h2>Lo que dicen los clientes de ${esc(a.nombre)}</h2>${revs.map(r => `<div class="review"><div class="stars">${stars(r.nota)}</div><p style="margin:4px 0">${esc(r.texto)}</p><span class="small muted">${esc(r.autor)}</span></div>`).join('')}<a class="small lnk" href="${a.url}">Ver perfil completo de ${esc(a.nombre)} →</a></section>
 </div>
 <aside id="contacto"><div class="sticky"><div class="contact-card">
-<div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente Alboreda</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><div class="stars">${stars(a.valoracion)}<span>${a.valoracion.toFixed(1)} · ${a.resenas} reseñas</span></div><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>
+<div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><div class="stars">${stars(a.valoracion)}<span>${a.valoracion.toFixed(1)} · ${a.resenas} reseñas</span></div><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>
 <form class="form" data-demo="Mensaje enviado a ${esc(a.nombre)}. Te responderá en breve."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${a.tel.replace(/ /g, '')}">📞 Llamar</a><span class="btn ghost sm">💬 WhatsApp</span></div>
 <p class="small muted" style="margin:14px 0 0">Ref. ${p.ref} · Actualizado el ${new Date(p.fecha).toLocaleDateString('es-ES')}</p></div>
@@ -406,7 +433,7 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
     const tipoSchema = ({ Piso: 'Apartment', 'Ático': 'Apartment', 'Dúplex': 'Apartment', Estudio: 'Apartment', Casa: 'SingleFamilyResidence', Chalet: 'SingleFamilyResidence', Adosado: 'SingleFamilyResidence', 'Finca rústica': 'House' })[p.tipo] || 'Place';
     const ld = [crumbsLD(cr), {
       '@context': 'https://schema.org', '@type': 'RealEstateListing', '@id': SITE + p.url + '#anuncio', url: SITE + p.url, name: p.titulo, description: p.descripcion.join(' '), datePosted: p.fecha, image: p.fotos.slice(0, 6).map(f => SITE + img(f, 960)),
-      offers: { '@type': 'Offer', price: p.precio, priceCurrency: 'EUR', availability: vendido ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', businessFunction: p.op === 'venta' ? 'http://purl.org/goodrelations/v1#Sell' : 'http://purl.org/goodrelations/v1#LeaseOut', seller: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: 'Alboreda ' + delNombre(d) } },
+      offers: { '@type': 'Offer', price: p.precio, priceCurrency: 'EUR', availability: vendido ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', businessFunction: p.op === 'venta' ? 'http://purl.org/goodrelations/v1#Sell' : 'http://purl.org/goodrelations/v1#LeaseOut', seller: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d) } },
       about: Object.assign({ '@type': tipoSchema, floorSize: { '@type': 'QuantitativeValue', value: p.m2, unitCode: 'MTK' }, address: { '@type': 'PostalAddress', addressLocality: p.ciudad, addressRegion: p.provincia, addressCountry: 'ES' }, geo: { '@type': 'GeoCoordinates', latitude: +p.lat.toFixed(3), longitude: +p.lng.toFixed(3) } }, p.hab ? { numberOfRooms: p.hab, numberOfBedrooms: p.hab, numberOfBathroomsTotal: p.banos } : {})
     }];
     write(p.url, page({ path: p.url, title: titleSEO + ' | Alboreda', desc: `${p.titulo}: ${num(p.m2)} m²${p.hab ? ', ' + p.hab + ' dormitorios' : ''}${p.banos ? ', ' + p.banos + ' baños' : ''}. ${eur(p.precio)}${p.op === 'alquiler' ? '/mes' : ''}. Ref. ${p.ref}. Visita con ${a.nombre}, agente Alboreda en ${p.ciudad}.`, robots: robots(!vendido), body, ld, nav: p.op === 'alquiler' ? 'alquilar' : 'comprar', pageType: 'ficha', ogType: 'article', preload: img(p.fotos[0], 960), ogImage: img(p.fotos[0], 960) }));
@@ -424,7 +451,7 @@ function buildAgentes() {
     .replace('<div class="grid g3" id="a-list"></div>', `<div class="grid g3" id="a-list">${cards}</div>`)
     .replace('<p class="muted" id="a-count" style="margin:0 0 14px"></p>', `<p class="muted" id="a-count" style="margin:0 0 14px">${D.agentes.length} agentes</p>`);
   const porDel = D.delegaciones.map(d => `<div><h4><a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></h4>${D.agentes.filter(a => a.delegacion === d.id).map(a => `<a href="${a.url}">${esc(a.nombre + ' ' + a.apellidos)}</a>`).join('')}</div>`).join('');
-  const html = page({ path: '/agentes/', title: 'Agentes inmobiliarios independientes en España · Encuentra el tuyo | Alboreda', desc: `${D.agentes.length} agentes inmobiliarios independientes en ${D.delegaciones.length} delegaciones. Busca por ciudad, especialidad o idioma y consulta sus reseñas verificadas.`, robots: robots(true), nav: 'agentes', pageType: 'agents',
+  const html = page({ path: '/agentes/', title: 'Nuestros agentes inmobiliarios en España | Alboreda', desc: `${D.agentes.length} agentes inmobiliarios en ${D.delegaciones.length} delegaciones. Busca por ciudad, especialidad o idioma y consulta sus reseñas verificadas.`, robots: robots(true), nav: 'agentes', pageType: 'agents',
     body: bodyMain + `<div class="wrap"><section class="related geo-index" style="margin-bottom:50px"><h2 style="grid-column:1/-1">Agentes por delegación</h2>${porDel}</section></div>`, ld: [crumbsLD([['Inicio', '/'], ['Agentes', '/agentes/']])] })
     .replace('<script src="/assets/app.js" defer></script>', '<script src="/assets/data.js" defer></script>\n<script src="/assets/app.js" defer></script>');
   write('/agentes/', html);
@@ -433,8 +460,8 @@ function buildAgentes() {
   D.agentes.forEach(a => {
     const d = DEL[a.delegacion], props = disp.filter(p => p.agente === a.id), revs = D.resenasDe(a.id);
     const otros = D.agentes.filter(x => x.delegacion === a.delegacion && x.id !== a.id).slice(0, 4);
-    const cr = [['Inicio', '/'], ['Agentes', '/agentes/'], [delNombre(d), ofiUrl(d)], [a.nombre + ' ' + a.apellidos, a.url]];
-    const body = `<section class="profile-hero"><div class="wrap">${av(a, 'xl')}<div><div class="eyebrow">${esc(a.nivel)} · Agente inmobiliario independiente</div><h1>${esc(a.nombre + ' ' + a.apellidos)}</h1>
+    const cr = [['Inicio', '/'], ['Agentes', '/agentes/'], [delMarca(d), ofiUrl(d)], [a.nombre + ' ' + a.apellidos, a.url]];
+    const body = `<section class="profile-hero"><div class="wrap">${av(a, 'xl')}<div><div class="eyebrow">${esc(a.nivel)} · Agente inmobiliario</div><h1>${esc(a.nombre + ' ' + a.apellidos)}</h1>
 <div class="meta"><span>📍 Agente inmobiliario en ${esc(a.ciudad)} · <a href="${ofiUrl(d)}" style="color:#ffb27a">${esc(delNombre(d))}</a></span><span class="stars">${stars(a.valoracion)}<span style="color:#b5bfcf">${a.valoracion.toFixed(1)} · ${a.resenas} reseñas</span></span>${a.verificado ? '<span>✓ Agente verificado</span>' : ''}</div></div>
 <div class="actions"><a class="btn" href="#contacto">Contactar</a><a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.25)" href="tel:${a.tel.replace(/ /g, '')}">📞 ${a.tel}</a></div></div></section>
 <div class="wrap">${crumbsHTML(cr)}<div class="detail" style="padding-top:8px"><div>
@@ -447,10 +474,10 @@ function buildAgentes() {
 <section class="panel"><h2>Reseñas verificadas</h2>${revs.map(r => `<div class="review"><div class="stars">${stars(r.nota)}</div><p style="margin:4px 0">${esc(r.texto)}</p><span class="small muted">${esc(r.autor)} · ${r.fecha}</span></div>`).join('')}</section></div>
 <aside><div class="sticky contact-card" id="contacto"><h2 style="font-size:18px;font-family:var(--font)">Habla con ${esc(a.nombre)}</h2><p class="small muted">Compra, venta, alquiler o valoración sin compromiso.</p>
 <form class="form" data-demo="Mensaje enviado a ${esc(a.nombre)}."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar mi inmueble</option><option>Busco alquiler</option><option>Otra consulta</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="Cuéntame qué necesitas" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar mensaje</button></form>
-<p class="small muted" style="margin:14px 0 0">✉ ${esc(a.email)}<br>🏢 ${esc(d.direccion)}</p></div></aside></div>
-<div class="sec-head"><h2>Otros agentes de ${esc(delNombre(d))}</h2></div><div class="grid g4" style="padding-bottom:60px">${otros.map(acard).join('')}</div></div>`;
-    const ld = [crumbsLD(cr), { '@context': 'https://schema.org', '@type': 'Person', '@id': SITE + a.url + '#agente', name: a.nombre + ' ' + a.apellidos, jobTitle: a.nivel + ' inmobiliario', url: SITE + a.url, telephone: '+34 ' + a.tel, email: a.email, knowsLanguage: a.idiomas, worksFor: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: 'Alboreda ' + delNombre(d) }, workLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: a.ciudad, addressCountry: 'ES' } } }];
-    write(a.url, page({ path: a.url, title: `${a.nombre} ${a.apellidos} · Agente inmobiliario en ${a.ciudad} | Alboreda`, desc: `${a.nombre} ${a.apellidos}, agente inmobiliario independiente en ${a.ciudad} (${delNombre(d)}). ${props.length} inmuebles en cartera, ${a.ventas12m} operaciones en 12 meses y ${a.valoracion.toFixed(1)}/5 en ${a.resenas} reseñas.`, robots: robots(true), body, ld, nav: 'agentes', pageType: 'static' }));
+<p class="small muted" style="margin:14px 0 0">✉ ${esc(a.email)}<br>📞 <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a><br>🏢 ${esc(delMarca(d))}</p></div></aside></div>
+<div class="sec-head"><h2>Otros agentes de ${esc(delMarca(d))}</h2></div><div class="grid g4" style="padding-bottom:60px">${otros.map(acard).join('')}</div></div>`;
+    const ld = [crumbsLD(cr), { '@context': 'https://schema.org', '@type': 'Person', '@id': SITE + a.url + '#agente', name: a.nombre + ' ' + a.apellidos, jobTitle: a.nivel + ' inmobiliario', url: SITE + a.url, telephone: '+34 ' + a.tel, email: a.email, knowsLanguage: a.idiomas, worksFor: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d) }, workLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: a.ciudad, addressCountry: 'ES' } } }];
+    write(a.url, page({ path: a.url, title: `${a.nombre} ${a.apellidos} · Agente inmobiliario en ${a.ciudad} | Alboreda`, desc: `${a.nombre} ${a.apellidos}, agente inmobiliario en ${a.ciudad} (${delMarca(d)}). ${props.length} inmuebles en cartera, ${a.ventas12m} operaciones en 12 meses y ${a.valoracion.toFixed(1)}/5 en ${a.resenas} reseñas.`, robots: robots(true), body, ld, nav: 'agentes', pageType: 'static' }));
     sitemap.agentes.push({ loc: a.url, lastmod: HOY, prio: '0.5' });
   });
 }
@@ -458,21 +485,20 @@ function buildAgentes() {
 // ---------------- inmobiliarias / delegaciones ----------------
 const HORARIO = [['Mo,Tu,We,Th,Fr', '09:30', '14:00'], ['Mo,Tu,We,Th,Fr', '16:30', '20:00'], ['Sa', '10:00', '13:30']];
 function oficinaLD(d) {
-  const ad = parseDir(d), c = CIUDAD[d.ciudad];
-  return { '@context': 'https://schema.org', '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: 'Alboreda ' + delNombre(d), url: SITE + ofiUrl(d), image: SITE + '/marca/alboreda-og.png', logo: SITE + '/marca/alboreda-logo-tinta-600.png', telephone: '+34 ' + d.tel, priceRange: '€€',
-    address: { '@type': 'PostalAddress', streetAddress: ad.calle, postalCode: ad.cp, addressLocality: ad.localidad, addressRegion: c.provincia, addressCountry: 'ES' }, geo: { '@type': 'GeoCoordinates', latitude: d.lat, longitude: d.lng },
+  const c = CIUDAD[d.ciudad];
+  return { '@context': 'https://schema.org', '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d), url: SITE + ofiUrl(d), image: SITE + '/marca/alboreda-og.png', logo: SITE + '/marca/alboreda-logo-tinta-600.png', telephone: '+34 ' + TEL, priceRange: '€€',
+    address: { '@type': 'PostalAddress', addressLocality: d.ciudad, addressRegion: c.provincia, addressCountry: 'ES' },
     openingHoursSpecification: HORARIO.map(h => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: h[0].split(',').map(x => 'https://schema.org/' + ({ Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday', Th: 'Thursday', Fr: 'Friday', Sa: 'Saturday' })[x]), opens: h[1], closes: h[2] })),
     areaServed: d.ciudades.map(x => ({ '@type': 'City', name: x })), parentOrganization: { '@id': SITE + '/#organizacion' } };
 }
 function buildInmobiliarias() {
   const listaY = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a.join('');
-  const napHTML = d => { const ad = parseDir(d); return `<dl class="nap"><dt>Dirección</dt><dd>${esc(ad.calle)}<br>${ad.cp} ${esc(ad.localidad)} (${esc(CIUDAD[d.ciudad].provincia)})</dd><dt>Teléfono</dt><dd><a href="tel:+34${d.tel.replace(/ /g, '')}">${d.tel}</a></dd><dt>Horario</dt><dd>Lunes a viernes 9:30–14:00 y 16:30–20:00<br>Sábados 10:00–13:30</dd><dt>Cómo llegar</dt><dd><a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Alboreda ' + delNombre(d) + ', ' + d.direccion.replace(' · ', ', '))}">Abrir en Google Maps ↗</a></dd></dl>`; };
-  const mapa = d => `<div class="lazy-map" style="height:240px" data-map='${JSON.stringify({ center: [d.lat, d.lng], zoom: 15, marker: true })}'><button class="btn ghost sm">Cargar mapa</button></div>`;
+  const napHTML = d => `<dl class="nap"><dt>Teléfono</dt><dd><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a></dd><dt>Horario</dt><dd>${esc(HORARIO_TXT)}</dd><dt>Dónde trabajamos</dt><dd>${d.ciudades.map(x => `<a class="lnk" href="${cityUrl(x)}">${esc(x)}</a>`).join(', ')}</dd></dl>`;
   const enlacesCiudad = ciudad => CATS.flatMap(k => k.ops.map(o => [k, o])).filter(([k, o]) => urlCiudad(k, o, ciudad)).map(([k, o]) => `<a href="${urlCiudad(k, o, ciudad)}">${k.Pl} ${OPS[o].txt} en ${esc(ciudad)} <span>${countCiudad(k, o, ciudad)}</span></a>`).join('');
   const servicios = ciudad => `<section class="panel"><h2>Qué hacemos por ti</h2><div class="grid g2 svc"><div><h3>Vender</h3><p>Valoración con comparables reales, reportaje profesional, difusión en toda la red y en portales, y un informe semanal de visitas.</p><a class="lnk" href="/vender.html">Vender con Alboreda →</a></div><div><h3>Comprar</h3><p>Un agente que filtra por ti, te enseña también inmuebles de otros agentes de la red y te acompaña con la hipoteca.</p><a class="lnk" href="${urlCiudad(CATS[0], 'venta', ciudad)}">Pisos en venta en ${esc(ciudad)} →</a></div><div><h3>Alquilar</h3><p>Inquilinos con solvencia comprobada, contrato revisado y entrega de llaves con inventario.</p><a class="lnk" href="${urlCiudad(CATS[0], 'alquiler', ciudad)}">Pisos en alquiler en ${esc(ciudad)} →</a></div><div><h3>Valorar</h3><p>Valoración gratuita en 48 horas, sin compromiso, preparada por un agente que conoce tu calle.</p><a class="lnk" href="/vender.html#valoracion">Pedir valoración →</a></div></div></section>`;
-  const contacto = d => `<aside><div class="sticky contact-card"><h2 style="font-size:18px;font-family:var(--font)">Contacta con Alboreda ${esc(delNombre(d))}</h2><p class="small muted">${esc(d.direccion)} · <a href="tel:+34${d.tel.replace(/ /g, '')}">${d.tel}</a></p><form class="form" data-demo="Mensaje enviado a Alboreda ${esc(delNombre(d))}."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar</option><option>Valoración gratuita</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar</button></form></div></aside>`;
-  const opiniones = (d, ags) => `<section class="panel"><h2>Opiniones de clientes de Alboreda ${esc(delNombre(d))}</h2>${ags.slice(0, 3).flatMap(a => D.resenasDe(a.id).slice(0, 1).map(r => `<div class="review"><div class="stars">${stars(r.nota)}</div><p style="margin:4px 0">${esc(r.texto)}</p><span class="small muted">${esc(r.autor)} sobre <a href="${a.url}">${esc(a.nombre)}</a></span></div>`)).join('')}</section>`;
-  const otrasOficinas = d => `<div><h3>Otras oficinas Alboreda</h3>${D.delegaciones.filter(x => x.id !== d.id).map(x => `<a href="${ofiUrl(x)}">Alboreda ${esc(delNombre(x))} <span>${esc(x.ciudad)}</span></a>`).join('')}</div>`;
+  const contacto = d => `<aside><div class="sticky contact-card"><h2 style="font-size:18px;font-family:var(--font)">Contacta con ${esc(delMarca(d))}</h2><p class="small muted"><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> · ${esc(HORARIO_TXT)}</p><form class="form" data-demo="Mensaje enviado a ${esc(delMarca(d))}."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar</option><option>Valoración gratuita</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar</button></form></div></aside>`;
+  const opiniones = (d, ags) => `<section class="panel"><h2>Opiniones de clientes de ${esc(delMarca(d))}</h2>${ags.slice(0, 3).flatMap(a => D.resenasDe(a.id).slice(0, 1).map(r => `<div class="review"><div class="stars">${stars(r.nota)}</div><p style="margin:4px 0">${esc(r.texto)}</p><span class="small muted">${esc(r.autor)} sobre <a href="${a.url}">${esc(a.nombre)}</a></span></div>`)).join('')}</section>`;
+  const otrasOficinas = d => `<div><h3>Otras delegaciones</h3>${D.delegaciones.filter(x => x.id !== d.id).map(x => `<a href="${ofiUrl(x)}">${esc(delMarca(x))} <span>${esc(x.ciudad)}</span></a>`).join('')}</div>`;
 
   // --- páginas de oficina: /inmobiliaria/{nombre-de-la-delegación}/ ---
   D.delegaciones.forEach(d => {
@@ -480,23 +506,22 @@ function buildInmobiliarias() {
     const zona = listaY(d.ciudades), pth = ofiUrl(d);
     const props = disp.filter(p => d.ciudades.includes(p.ciudad)).slice(0, 4);
     const faq = [
-      [`¿Dónde está Alboreda ${delNombre(d)}?`, `En ${esc(d.direccion)}. Teléfono ${d.tel}. Abrimos de lunes a viernes de 9:30 a 14:00 y de 16:30 a 20:00, y los sábados de 10:00 a 13:30.`],
-      [`¿En qué zonas trabaja Alboreda ${delNombre(d)}?`, `En ${d.ciudades.map(c => `<a href="${cityUrl(c)}">${esc(c)}</a>`).join(', ')} y sus alrededores.`],
-      ['¿Cuánto cobra una inmobiliaria Alboreda?', 'Los honorarios de los agentes Alboreda suelen estar entre el 3 % y el 5 % del precio de venta, y una mensualidad en los alquileres. Antes de empezar te los damos por escrito en el encargo.'],
-      [`¿Quién dirige Alboreda ${delNombre(d)}?`, `<a href="${ags.find(a => /Director/.test(a.nivel)) ? ags.find(a => /Director/.test(a.nivel)).url : ags[0].url}">${esc((ags.find(a => /Director/.test(a.nivel)) || ags[0]).nombreCompleto)}</a>, junto a un equipo de ${ags.length} agentes independientes.`]
+      [`¿Cómo contacto con ${delMarca(d)}?`, `Por teléfono en el <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> o por el formulario de esta página. ${esc(HORARIO_TXT)} Las visitas y las reuniones son siempre con cita previa.`],
+      [`¿En qué zonas trabaja ${delMarca(d)}?`, `En ${d.ciudades.map(c => `<a href="${cityUrl(c)}">${esc(c)}</a>`).join(', ')} y sus alrededores.`],
+      ['¿Cuánto cobra Alboreda?', 'Nuestros honorarios suelen estar entre el 3 % y el 5 % del precio de venta, y una mensualidad en los alquileres. Antes de empezar te los damos por escrito en el encargo.'],
     ];
-    const cr = [['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/'], ['Alboreda ' + delNombre(d), pth]];
-    const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">Inmobiliaria en ${esc(zona)}</div><h1>Alboreda ${esc(delNombre(d))}</h1><p style="color:#b5bfcf;max-width:700px;margin:0">${ags.length} agentes inmobiliarios independientes para comprar, vender o alquilar en ${esc(zona)}. Un solo agente responsable de tu operación, de la valoración a la notaría.</p></div></section>
+    const cr = [['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/'], [delMarca(d), pth]];
+    const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">Inmobiliaria en ${esc(zona)}</div><h1>${esc(delMarca(d))}</h1><p style="color:#b5bfcf;max-width:700px;margin:0">${ags.length} agentes inmobiliarios para comprar, vender o alquilar en ${esc(zona)}. Un solo agente responsable de tu operación, de la valoración a la notaría.</p></div></section>
 <div class="wrap">${crumbsHTML(cr)}<div class="detail" style="padding-top:8px"><div>
-<section class="panel"><h2>Nuestra oficina</h2><div class="grid g2">${napHTML(d)}${mapa(d)}</div></section>
+<section class="panel"><h2>Cómo contactar</h2>${napHTML(d)}</section>
 <section class="panel"><h2>Zonas en las que trabajamos</h2>${d.ciudades.map(c => `<h3 class="h4"><a class="lnk" href="${cityUrl(c)}">Inmobiliaria en ${esc(c)}</a></h3><div class="related-inline">${enlacesCiudad(c)}</div>`).join('')}${props.length ? `<div class="grid g2" style="margin-top:16px">${props.map(pcard).join('')}</div>` : ''}</section>
 ${servicios(d.ciudad)}
 ${opiniones(d, ags)}
 <section class="panel"><h2>Preguntas frecuentes</h2>${faqHTML(faq)}</section></div>
 ${contacto(d)}</div>
-<div class="sec-head"><h2>El equipo de Alboreda ${esc(delNombre(d))}</h2><a class="btn ghost sm" href="/agentes/">Todos los agentes →</a></div><div class="grid g3">${ags.map(acard).join('')}</div>
+<div class="sec-head"><h2>El equipo de ${esc(delMarca(d))}</h2><a class="btn ghost sm" href="/agentes/">Todos los agentes →</a></div><div class="grid g3">${ags.map(acard).join('')}</div>
 <section class="related" style="margin-top:40px">${otrasOficinas(d)}</section><div style="height:50px"></div></div>`;
-    write(pth, page({ path: pth, title: `Alboreda ${delNombre(d)} · Inmobiliaria en ${zona}`, desc: `Alboreda ${delNombre(d)}, inmobiliaria en ${zona}: ${ags.length} agentes independientes para comprar, vender o alquilar. ${d.direccion}. Tel. ${d.tel}. Valoración gratuita en 48 h.`, robots: robots(true), body, ld: [crumbsLD(cr), oficinaLD(d), faqLD(faq)], nav: 'inmobiliarias', pageType: 'static' }));
+    write(pth, page({ path: pth, title: `${delMarca(d)} · Inmobiliaria en ${zona}`, desc: `${delMarca(d)}, inmobiliaria en ${zona}: ${ags.length} agentes para comprar, vender o alquilar. Tel. ${TEL}. Valoración gratuita en 48 h.`, robots: robots(true), body, ld: [crumbsLD(cr), oficinaLD(d), faqLD(faq)], nav: 'inmobiliarias', pageType: 'static' }));
     sitemap.paginas.push({ loc: pth, lastmod: HOY, prio: '0.8' });
   });
 
@@ -507,38 +532,38 @@ ${contacto(d)}</div>
     const ags = D.agentes.filter(a => a.delegacion === d.id).sort((a, b) => (b.ciudad === c.ciudad) - (a.ciudad === c.ciudad) || b.valoracion - a.valoracion);
     const props = disp.filter(p => p.ciudad === c.ciudad).slice(0, 4);
     const faq = [
-      [`¿Qué inmobiliaria Alboreda hay en ${c.ciudad}?`, `<a href="${ofiUrl(d)}">Alboreda ${esc(delNombre(d))}</a>, en ${esc(d.direccion)} (tel. ${d.tel}), con ${ags.length} agentes que trabajan en ${esc(listaY(d.ciudades))}.`],
+      [`¿Qué inmobiliaria hay en ${c.ciudad}?`, `<a href="${ofiUrl(d)}">${esc(delMarca(d))}</a>, con ${ags.length} agentes que trabajan en ${esc(listaY(d.ciudades))}. Teléfono <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a>; atendemos con cita previa.`],
       [`¿Cuánto cobra una inmobiliaria en ${c.ciudad}?`, 'Los honorarios de los agentes Alboreda suelen estar entre el 3 % y el 5 % del precio de venta, y una mensualidad en los alquileres. Antes de empezar te los damos por escrito en el encargo.'],
       [`¿Cuánto vale mi casa en ${c.ciudad}?`, `Un agente de la zona te prepara una <a href="/vender.html#valoracion">valoración gratuita</a> en 48 horas con comparables reales de ${esc(c.ciudad)}.`],
-      [`¿Qué agentes trabajan en ${c.ciudad}?`, ags.slice(0, 4).map(a => `<a href="${a.url}">${esc(a.nombre + ' ' + a.apellidos)}</a>`).join(', ') + ` y el resto del equipo de Alboreda ${esc(delNombre(d))}.`]
+      [`¿Qué agentes trabajan en ${c.ciudad}?`, ags.slice(0, 4).map(a => `<a href="${a.url}">${esc(a.nombre + ' ' + a.apellidos)}</a>`).join(', ') + ` y el resto del equipo de ${esc(delMarca(d))}.`]
     ];
-    const cr = [['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/'], ['Alboreda ' + delNombre(d), ofiUrl(d)], [c.ciudad, pth]];
-    const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">Alboreda ${esc(delNombre(d))}</div><h1>Inmobiliaria en ${esc(c.ciudad)}</h1><p style="color:#b5bfcf;max-width:700px;margin:0">${esc(introCiudad(c, CATS[0], 'venta', disp.filter(p => p.ciudad === c.ciudad)))}</p></div></section>
+    const cr = [['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/'], [delMarca(d), ofiUrl(d)], [c.ciudad, pth]];
+    const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">${esc(delMarca(d))}</div><h1>Inmobiliaria en ${esc(c.ciudad)}</h1><p style="color:#b5bfcf;max-width:700px;margin:0">${esc(introCiudad(c, CATS[0], 'venta', disp.filter(p => p.ciudad === c.ciudad)))}</p></div></section>
 <div class="wrap">${crumbsHTML(cr)}<div class="detail" style="padding-top:8px"><div>
-<section class="panel"><h2>Tu oficina para ${esc(c.ciudad)}: Alboreda ${esc(delNombre(d))}</h2><div class="grid g2">${napHTML(d)}${mapa(d)}</div><p style="margin:14px 0 0"><a class="btn sm" href="${ofiUrl(d)}">Ver la oficina y todo el equipo</a></p></section>
+<section class="panel"><h2>Tu oficina para ${esc(c.ciudad)}: ${esc(delMarca(d))}</h2>${napHTML(d)}<p style="margin:14px 0 0"><a class="btn sm" href="${ofiUrl(d)}">Ver la oficina y todo el equipo</a></p></section>
 <section class="panel"><h2>Inmuebles en ${esc(c.ciudad)}</h2><div class="related-inline">${enlacesCiudad(c.ciudad)}</div>${props.length ? `<div class="grid g2" style="margin-top:16px">${props.map(pcard).join('')}</div>` : ''}</section>
 ${servicios(c.ciudad)}
 <section class="panel"><h2>Preguntas frecuentes</h2>${faqHTML(faq)}</section></div>
 ${contacto(d)}</div>
 <div class="sec-head"><h2>Agentes inmobiliarios en ${esc(c.ciudad)}</h2><a class="btn ghost sm" href="${ofiUrl(d)}">Equipo de ${esc(delNombre(d))} →</a></div><div class="grid g3">${ags.slice(0, 6).map(acard).join('')}</div>
-<section class="related" style="margin-top:40px"><div><h3>También en Alboreda ${esc(delNombre(d))}</h3><a href="${ofiUrl(d)}">Oficina Alboreda ${esc(delNombre(d))}</a>${d.ciudades.filter(x => x !== c.ciudad).map(x => `<a href="${cityUrl(x)}">Inmobiliaria en ${esc(x)}</a>`).join('')}</div>${otrasOficinas(d)}</section><div style="height:50px"></div></div>`;
-    write(pth, page({ path: pth, title: `Inmobiliaria en ${c.ciudad} · Alboreda ${delNombre(d)} · ${ags.length} agentes`, desc: `Inmobiliaria en ${c.ciudad}: agentes independientes de Alboreda ${delNombre(d)} para comprar, vender o alquilar. Oficina en ${d.direccion}. Tel. ${d.tel}. Valoración gratuita en 48 h.`, robots: robots(true), body, ld: [crumbsLD(cr), faqLD(faq)], nav: 'inmobiliarias', pageType: 'static' }));
+<section class="related" style="margin-top:40px"><div><h3>También en ${esc(delMarca(d))}</h3><a href="${ofiUrl(d)}">Oficina ${esc(delMarca(d))}</a>${d.ciudades.filter(x => x !== c.ciudad).map(x => `<a href="${cityUrl(x)}">Inmobiliaria en ${esc(x)}</a>`).join('')}</div>${otrasOficinas(d)}</section><div style="height:50px"></div></div>`;
+    write(pth, page({ path: pth, title: `Inmobiliaria en ${c.ciudad} · ${delMarca(d)} · ${ags.length} agentes`, desc: `Inmobiliaria en ${c.ciudad}: agentes de ${delMarca(d)} para comprar, vender o alquilar. Tel. ${TEL}. Valoración gratuita en 48 h.`, robots: robots(true), body, ld: [crumbsLD(cr), faqLD(faq)], nav: 'inmobiliarias', pageType: 'static' }));
     sitemap.paginas.push({ loc: pth, lastmod: HOY, prio: '0.7' });
   });
 
   // --- índice ---
   const cards = D.delegaciones.map(d => {
     const dir = D.agentes.filter(a => a.delegacion === d.id)[0];
-    return `<div class="dcard" id="${d.id}">${d.sede ? '<span class="tag" style="align-self:start">Sede central</span>' : ''}<h3><a href="${ofiUrl(d)}">Alboreda ${esc(delNombre(d))}</a></h3><div class="small muted">${esc(d.direccion)}<br>📞 ${d.tel}</div>` +
+    return `<div class="dcard" id="${d.id}">${d.sede ? '<span class="tag" style="align-self:start">Sede central</span>' : ''}<h3><a href="${ofiUrl(d)}">${esc(delMarca(d))}</a></h3><div class="small muted">📞 <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a></div>` +
       `<div class="small">Inmobiliaria en: ${d.ciudades.map(c => `<a class="lnk" href="${cityUrl(c)}">${esc(c)}</a>`).join(', ')}</div><div class="nums"><div><b>${d.agentes}</b>agentes</div><div><b>${d.inmuebles}</b>inmuebles</div></div>` +
-      `<div class="agent-mini">${av(dir, 'xs')}<div>Dirige: <a href="${dir.url}"><b>${esc(dir.nombreCompleto)}</b></a></div></div></div>`;
+      `</div>`;
   }).join('');
-  const markers = D.delegaciones.map(d => ({ ll: [d.lat, d.lng], t: 'Alboreda ' + delNombre(d), u: ofiUrl(d), sede: !!d.sede, r: 8 + d.agentes }));
-  const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">Presencia nacional</div><h1>Inmobiliarias Alboreda</h1><p style="color:#b5bfcf;max-width:660px;margin:0">${D.delegaciones.length} oficinas y ${D.ciudades.length} ciudades con agentes inmobiliarios independientes. Cada oficina es un punto de apoyo para sus agentes: sala de firmas, formación y un director que conoce el mercado local.</p></div></section>
+  const markers = D.delegaciones.map(d => ({ ll: [d.lat, d.lng], t: delMarca(d), u: ofiUrl(d), sede: !!d.sede, r: 8 + d.agentes }));
+  const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">Dónde estamos</div><h1>Delegaciones de Alboreda</h1><p style="color:#b5bfcf;max-width:660px;margin:0">${D.delegaciones.length} delegaciones y ${D.ciudades.length} ciudades con agentes inmobiliarios de Alboreda. Atendemos siempre con cita previa; el agente de tu zona te acompaña de la valoración a la notaría. Director que conoce el mercado local.</p></div></section>
 <div class="wrap" style="padding:10px 22px 60px">${crumbsHTML([['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/']])}<div id="delmap" class="lazy-map" data-map='${esc(JSON.stringify({ fit: true, markers }))}'><button class="btn ghost sm">Cargar mapa</button></div><div class="grid g3" style="margin-top:26px">${cards}</div>
 <section class="related" style="margin-top:40px"><div><h3>Inmobiliaria por ciudad</h3>${D.ciudades.map(c => `<a href="${cityUrl(c.ciudad)}">Inmobiliaria en ${esc(c.ciudad)}</a>`).join('')}</div></section>
 <div class="band" style="margin-top:40px"><div><h2>¿No hay oficina en tu zona?</h2><p>Buscamos directores de delegación y agentes fundadores para abrir nuevas zonas.</p></div><div style="text-align:right"><a class="btn" href="/unete.html#solicitud">Abrir una oficina</a></div></div></div>`;
-  write('/inmobiliaria/', page({ path: '/inmobiliaria/', title: 'Inmobiliarias Alboreda · Oficinas en España', desc: `Encuentra tu inmobiliaria Alboreda: ${D.delegaciones.length} oficinas en ${D.ciudades.length} ciudades con agentes independientes para comprar, vender y alquilar.`, robots: robots(true), body, nav: 'inmobiliarias', ld: [crumbsLD([['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/']])].concat(D.delegaciones.map(d => oficinaLD(d))) }));
+  write('/inmobiliaria/', page({ path: '/inmobiliaria/', title: 'Delegaciones de Alboreda Inmobiliaria en España', desc: `Encuentra tu inmobiliaria Alboreda: ${D.delegaciones.length} delegaciones en ${D.ciudades.length} ciudades para comprar, vender y alquilar.`, robots: robots(true), body, nav: 'inmobiliarias', ld: [crumbsLD([['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/']])].concat(D.delegaciones.map(d => oficinaLD(d))) }));
   sitemap.paginas.push({ loc: '/inmobiliaria/', lastmod: HOY, prio: '0.8' });
 }
 
@@ -579,9 +604,8 @@ function buildRoot() {
       h = h.replace(/<!--destacados-->[\s\S]*?<!--\/destacados-->/, '<!--destacados-->' + dest.map(pcard).join('') + '<!--/destacados-->');
       h = h.replace(/<!--topagentes-->[\s\S]*?<!--\/topagentes-->/, '<!--topagentes-->' + top.map(acard).join('') + '<!--/topagentes-->');
       h = h.replace(/<!--ciudades-->[\s\S]*?<!--\/ciudades-->/, '<!--ciudades-->' + cityHTML + '<!--/ciudades-->');
-      h = h.replace(/<!--stats-->[\s\S]*?<!--\/stats-->/, `<!--stats--><div><b>${disp.length}</b><span>inmuebles activos</span></div><div><b>${D.agentes.length}</b><span>agentes independientes</span></div><div><b>${D.delegaciones.length}</b><span>delegaciones</span></div><div><b>4,8/5</b><span>valoración media de clientes</span></div><!--/stats-->`);
-      const ciudadesJS = D.ciudades.map(c => [c.ciudad, c.slug, c.provincia]);
-      h = h.replace(/<!--jsdata-->[\s\S]*?<!--\/jsdata-->/, `<!--jsdata--><script>window.ALB_CIUDADES=${JSON.stringify(ciudadesJS)};</script><!--/jsdata-->`);
+      h = h.replace(/<!--stats-->[\s\S]*?<!--\/stats-->/, `<!--stats--><div><b>${disp.length}</b><span>inmuebles activos</span></div><div><b>${D.agentes.length}</b><span>agentes</span></div><div><b>${D.delegaciones.length}</b><span>delegaciones</span></div><div><b>4,8/5</b><span>valoración media de clientes</span></div><!--/stats-->`);
+      h = h.replace(/<!--jsdata-->[\s\S]*?<!--\/jsdata-->/, `<!--jsdata--><script>window.ALB_CIUDADES=${JSON.stringify(ciudadesJS())};</script><!--/jsdata-->`);
       const ld = [ORG, { '@context': 'https://schema.org', '@type': 'WebSite', '@id': SITE + '/#web', url: SITE + '/', name: 'Alboreda', publisher: { '@id': SITE + '/#organizacion' }, inLanguage: 'es-ES' }];
       h = h.replace(/<!--jsonld-->[\s\S]*?<!--\/jsonld-->/, '<!--jsonld-->' + ld.map(x => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('') + '<!--/jsonld-->');
     }

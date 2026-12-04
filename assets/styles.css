@@ -404,3 +404,10 @@ footer.site .seo-cols { padding-bottom: 30px; border-bottom: 1px solid rgba(255,
 footer.site .seo-cols a { font-size: 13px; }
 @media (max-width: 1080px) { .land-grid { grid-template-columns: 1fr; } .land-side { position: static; } }
 @media (max-width: 900px) { footer.site .seo-cols { grid-template-columns: 1fr 1fr; } dl.nap { grid-template-columns: 1fr; gap: 2px; } dl.nap dd { margin-bottom: 8px; } }
+
+/* Buscador reutilizado en las landings: mismo componente que la portada, pero
+   sobre fondo claro y a todo el ancho (04/12/2026). */
+.landing-search { max-width: none; margin: 14px 0 18px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.landing-search .tabs { align-items: center; }
+.landing-search .tabs .btn.sm { margin-left: auto; }
+@media (max-width: 760px) { .landing-search .tabs .btn.sm { display: none; } }
