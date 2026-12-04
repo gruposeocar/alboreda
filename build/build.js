@@ -275,7 +275,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
     if (zs.length) barriosNav = '<p class="small muted" style="margin:10px 0 0">Por barrio: ' + zs.map(z => { const u = urlBarrio(cat, op, c.ciudad, z); return u ? `<a class="lnk" href="${u}">${esc(z)}</a> (${porZ[z]})` : `${esc(z)} (${porZ[z]})`; }).join(' · ') + '</p>';
   }
   if (level === 'hub' || level === 'prov') {
-    const cs = (level === 'hub' ? D.ciudades : provCiudades[c.provincia]).map(x => ({ x, n: countCiudad(cat, op, x.ciudad) })).filter(o => urlCiudad(cat, op, o.x.ciudad));
+    const cs = (level === 'hub' ? D.ciudades : provCiudades[c.provincia]).map(x => ({ x, n: countCiudad(cat, op, x.ciudad) })).filter(o => o.n && urlCiudad(cat, op, o.x.ciudad));
     const byCom = {}; cs.forEach(o => { (byCom[level === 'hub' ? o.x.comunidad : o.x.provincia] = byCom[level === 'hub' ? o.x.comunidad : o.x.provincia] || []).push(o); });
     barriosNav = '<div class="geo-index">' + Object.keys(byCom).map(k => `<div><h4>${esc(k)}${level === 'hub' && provConPagina(byCom[k][0].x.provincia) && byCom[k].every(o => o.x.provincia === byCom[k][0].x.provincia) ? '' : ''}</h4>` + byCom[k].map(o => `<a href="${urlCiudad(cat, op, o.x.ciudad)}">${esc(cat.Pl)} ${OPS[op].txt} en ${esc(o.x.ciudad)} <span>${o.n}</span></a>`).join('') + '</div>').join('') + '</div>';
     if (level === 'hub') {
@@ -306,9 +306,9 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
   // relacionados
   let rel = '';
   if (level === 'ciudad' || level === 'barrio') {
-    const cerca = D.ciudades.filter(x => x.ciudad !== c.ciudad && urlCiudad(cat, op, x.ciudad))
+    const cerca = D.ciudades.filter(x => x.ciudad !== c.ciudad && countCiudad(cat, op, x.ciudad) && urlCiudad(cat, op, x.ciudad))
       .sort((a, b) => ((DEL_DE_CIUDAD[b.ciudad] === del) - (DEL_DE_CIUDAD[a.ciudad] === del)) || ((b.provincia === c.provincia) - (a.provincia === c.provincia)) || countCiudad(cat, op, b.ciudad) - countCiudad(cat, op, a.ciudad)).slice(0, 8);
-    const otros = CATS.flatMap(k => k.ops.map(o => [k, o])).filter(([k, o]) => !(k === cat && o === op) && urlCiudad(k, o, c.ciudad));
+    const otros = CATS.flatMap(k => k.ops.map(o => [k, o])).filter(([k, o]) => !(k === cat && o === op) && countCiudad(k, o, c.ciudad) && urlCiudad(k, o, c.ciudad));
     rel = '<section class="related"><div><h3>Más en ' + esc(c.ciudad) + '</h3>' + otros.map(([k, o]) => `<a href="${urlCiudad(k, o, c.ciudad)}">${k.Pl} ${OPS[o].txt} en ${esc(c.ciudad)} <span>${countCiudad(k, o, c.ciudad)}</span></a>`).join('') + `<a href="${cityUrl(c.ciudad)}">Inmobiliaria en ${esc(c.ciudad)}</a></div>` +
       '<div><h3>Cerca de ' + esc(c.ciudad) + '</h3>' + cerca.map(x => `<a href="${urlCiudad(cat, op, x.ciudad)}">${cat.Pl} ${OPS[op].txt} en ${esc(x.ciudad)} <span>${countCiudad(cat, op, x.ciudad)}</span></a>`).join('') + '</div>' +
       (level === 'barrio' ? `<div><h3>Toda la ciudad</h3><a href="${urlCiudad(cat, op, c.ciudad)}">${cat.Pl} ${OPS[op].txt} en ${esc(c.ciudad)} <span>${countCiudad(cat, op, c.ciudad)}</span></a></div>` : '') + '</section>';
@@ -483,7 +483,7 @@ function buildAgentes() {
 }
 
 // ---------------- inmobiliarias / delegaciones ----------------
-const HORARIO = [['Mo,Tu,We,Th,Fr', '09:30', '14:00'], ['Mo,Tu,We,Th,Fr', '16:30', '20:00'], ['Sa', '10:00', '13:30']];
+const HORARIO = [['Mo,Tu,We,Th,Fr', '10:00', '14:00'], ['Mo,Tu,We,Th,Fr', '16:00', '20:00']];
 function oficinaLD(d) {
   const c = CIUDAD[d.ciudad];
   return { '@context': 'https://schema.org', '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d), url: SITE + ofiUrl(d), image: SITE + '/marca/alboreda-og.png', logo: SITE + '/marca/alboreda-logo-tinta-600.png', telephone: '+34 ' + TEL, priceRange: '€€',
@@ -494,7 +494,7 @@ function oficinaLD(d) {
 function buildInmobiliarias() {
   const listaY = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a.join('');
   const napHTML = d => `<dl class="nap"><dt>Teléfono</dt><dd><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a></dd><dt>Horario</dt><dd>${esc(HORARIO_TXT)}</dd><dt>Dónde trabajamos</dt><dd>${d.ciudades.map(x => `<a class="lnk" href="${cityUrl(x)}">${esc(x)}</a>`).join(', ')}</dd></dl>`;
-  const enlacesCiudad = ciudad => CATS.flatMap(k => k.ops.map(o => [k, o])).filter(([k, o]) => urlCiudad(k, o, ciudad)).map(([k, o]) => `<a href="${urlCiudad(k, o, ciudad)}">${k.Pl} ${OPS[o].txt} en ${esc(ciudad)} <span>${countCiudad(k, o, ciudad)}</span></a>`).join('');
+  const enlacesCiudad = ciudad => CATS.flatMap(k => k.ops.map(o => [k, o])).filter(([k, o]) => countCiudad(k, o, ciudad) && urlCiudad(k, o, ciudad)).map(([k, o]) => `<a href="${urlCiudad(k, o, ciudad)}">${k.Pl} ${OPS[o].txt} en ${esc(ciudad)} <span>${countCiudad(k, o, ciudad)}</span></a>`).join('');
   const servicios = ciudad => `<section class="panel"><h2>Qué hacemos por ti</h2><div class="grid g2 svc"><div><h3>Vender</h3><p>Valoración con comparables reales, reportaje profesional, difusión en toda la red y en portales, y un informe semanal de visitas.</p><a class="lnk" href="/vender.html">Vender con Alboreda →</a></div><div><h3>Comprar</h3><p>Un agente que filtra por ti, te enseña también inmuebles de otros agentes de la red y te acompaña con la hipoteca.</p><a class="lnk" href="${urlCiudad(CATS[0], 'venta', ciudad)}">Pisos en venta en ${esc(ciudad)} →</a></div><div><h3>Alquilar</h3><p>Inquilinos con solvencia comprobada, contrato revisado y entrega de llaves con inventario.</p><a class="lnk" href="${urlCiudad(CATS[0], 'alquiler', ciudad)}">Pisos en alquiler en ${esc(ciudad)} →</a></div><div><h3>Valorar</h3><p>Valoración gratuita en 48 horas, sin compromiso, preparada por un agente que conoce tu calle.</p><a class="lnk" href="/vender.html#valoracion">Pedir valoración →</a></div></div></section>`;
   const contacto = d => `<aside><div class="sticky contact-card"><h2 style="font-size:18px;font-family:var(--font)">Contacta con ${esc(delMarca(d))}</h2><p class="small muted"><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> · ${esc(HORARIO_TXT)}</p><form class="form" data-demo="Mensaje enviado a ${esc(delMarca(d))}."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar</option><option>Valoración gratuita</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar</button></form></div></aside>`;
   const opiniones = (d, ags) => `<section class="panel"><h2>Opiniones de clientes de ${esc(delMarca(d))}</h2>${ags.slice(0, 3).flatMap(a => D.resenasDe(a.id).slice(0, 1).map(r => `<div class="review"><div class="stars">${stars(r.nota)}</div><p style="margin:4px 0">${esc(r.texto)}</p><span class="small muted">${esc(r.autor)} sobre <a href="${a.url}">${esc(a.nombre)}</a></span></div>`)).join('')}</section>`;
@@ -600,7 +600,7 @@ function buildRoot() {
       const dest = disp.filter(p => p.exclusiva && p.op === 'venta' && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 8);
       const top = D.agentes.slice().sort((a, b) => (b.valoracion * 10 + b.ventas12m) - (a.valoracion * 10 + a.ventas12m)).slice(0, 4);
       const cities = [['Madrid', '1545324418-cc1a3fa10c00'], ['A Coruña', '1600596542815-ffad4c1539a9'], ['Barcelona', '1460317442991-0ec209397118'], ['Málaga', '1613490493576-7fde63acd811'], ['Ferrol', '1570129477492-45c003edd2be'], ['Valencia', '1574362848149-11496d93a7c7'], ['Vigo', '1564013799919-ab600027ffc6'], ['Narón', '1600563438938-a9a27216b4f5']];
-      const cityHTML = cities.map(c => `<a class="city" href="${urlCiudad(CATS[0], 'venta', c[0])}"><img loading="lazy" decoding="async" src="${img(c[1], 480)}" width="480" height="360" alt="Pisos en venta en ${esc(c[0])}"><div><b>Pisos en venta en ${c[0]}</b><span>${countCiudad(CATS[0], 'venta', c[0])} pisos · ${D.agentes.filter(a => a.ciudad === c[0]).length} agentes</span></div></a>`).join('');
+      const cityHTML = cities.filter(c => countCiudad(CATS[0], 'venta', c[0])).map(c => `<a class="city" href="${urlCiudad(CATS[0], 'venta', c[0])}"><img loading="lazy" decoding="async" src="${img(c[1], 480)}" width="480" height="360" alt="Pisos en venta en ${esc(c[0])}"><div><b>Pisos en venta en ${c[0]}</b><span>${countCiudad(CATS[0], 'venta', c[0])} pisos · ${D.agentes.filter(a => a.ciudad === c[0]).length} agentes</span></div></a>`).join('');
       h = h.replace(/<!--destacados-->[\s\S]*?<!--\/destacados-->/, '<!--destacados-->' + dest.map(pcard).join('') + '<!--/destacados-->');
       h = h.replace(/<!--topagentes-->[\s\S]*?<!--\/topagentes-->/, '<!--topagentes-->' + top.map(acard).join('') + '<!--/topagentes-->');
       h = h.replace(/<!--ciudades-->[\s\S]*?<!--\/ciudades-->/, '<!--ciudades-->' + cityHTML + '<!--/ciudades-->');
