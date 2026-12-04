@@ -107,7 +107,7 @@ function footer() {
     '<div class="cols seo-cols"><div><h4>Pisos en venta</h4>' + top(P, 'venta') + '</div><div><h4>Pisos en alquiler</h4>' + top(P, 'alquiler') + '</div><div><h4>Casas en venta</h4>' + top(C, 'venta') + '</div>' +
     '<div><h4>Inmobiliarias</h4>' + D.delegaciones.slice(0, 8).map(d => `<a href="${cityUrl(d.ciudad)}">Inmobiliaria en ${esc(d.ciudad)}</a>`).join('') + '<a href="/inmobiliaria/">Todas las oficinas →</a></div></div>' +
     '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda<small>Inmobiliaria</small></span></a><p style="margin-top:14px;max-width:320px">Inmobiliaria con delegaciones en toda España. Profesionales con nombre y apellidos, una sola forma de trabajar y la misma garantía en toda nuestra red.</p></div>' +
-    '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a></div>' +
+    '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/alertas.html">Alertas por WhatsApp</a></div>' +
     '<div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a><a href="/crm/" rel="nofollow">Acceso agentes (CRM)</a></div>' +
     '<div><h4>Alboreda</h4><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
     '<div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · Praza das Atochas 10, 15001 A Coruña</span><span>Aviso legal · Privacidad · Cookies</span></div></div></footer>';
@@ -303,6 +303,16 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
     contenido = `<section class="seo-block"><h2>${esc(cat.Pl)} ${OPS[op].txt} con Alboreda</h2><p>Todos los ${esc(cat.pl)} de esta página los gestiona un único agente Alboreda: sin anuncios duplicados ni inmuebles ya vendidos. Elige tu ciudad para ver la oferta, los precios medios y los agentes que conocen cada barrio.</p></section>`;
   }
 
+  // aviso por WhatsApp con los filtros de esta página ya puestos
+  const alertaBox = (() => {
+    if (level === 'hub' || level === 'prov') return '';
+    const par = ['op=' + encodeURIComponent(op), 'tipo=' + encodeURIComponent(cat.tipos[0]), 'ciudad=' + encodeURIComponent(c.ciudad)]
+      .concat(level === 'barrio' && zona ? ['zona=' + encodeURIComponent(zona)] : []);
+    return `<section class="panel alerta-wa"><div><h2 style="margin:0 0 6px">¿No encuentras lo que buscas en ${esc(lugarCorto)}?</h2>` +
+      `<p class="muted" style="margin:0">Te avisamos por WhatsApp en cuanto entre ${esc(cat.sing === 'piso' ? 'un piso' : 'un ' + cat.sing)} ${OPS[op].txt} en ${esc(lugarCorto)} que encaje contigo, normalmente antes de que salga en los portales.</p></div>` +
+      `<a class="btn" href="/alertas.html?${par.join('&amp;')}">Avisadme por WhatsApp</a></section>`;
+  })();
+
   // relacionados
   let rel = '';
   if (level === 'ciudad' || level === 'barrio') {
@@ -338,7 +348,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
 ${buscadorHTML(cat, op, c, level)}
 ${tiposNav}
 <div class="land-grid"><main>${listHTML}${pager}</main><div class="land-side">${delBox}</div></div>
-${pg === 1 ? contenido : ''}${pg === 1 ? barriosNav : ''}${rel}</div>`;
+${pg === 1 ? contenido : ''}${pg === 1 ? alertaBox : ''}${pg === 1 ? barriosNav : ''}${rel}</div>`;
     const ld = [crumbsLD(crumbs), slice.length ? { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: S.n, itemListElement: slice.map((p, i) => ({ '@type': 'ListItem', position: (pg - 1) * CFG.porPagina + i + 1, url: SITE + p.url, name: p.titulo })) } : null, pg === 1 ? faqLD(faq) : null];
     const title = `${h1}${pg > 1 ? ' · Página ' + pg : ''}${S.n ? ` · ${S.n} ${plural(S.n, 'anuncio', 'anuncios')} desde ${eur(S.min)}` : ''} | Alboreda`;
     const desc = S.n ? `${S.n} ${cat.pl} ${OPS[op].txt} en ${lugarCorto} con Alboreda Inmobiliaria. Precio medio ${eur(S.medio)}${op === 'alquiler' ? '/mes' : ''}, ${ppmTxt(S.ppm, op)}. Fotos, características y visita con tu agente.` : `${h1}: deja tu búsqueda a los agentes Alboreda de la zona y te avisarán de los nuevos inmuebles.`;
@@ -577,6 +587,7 @@ const ROOT_PAGES = {
   'delegaciones.html': { canonical: '/inmobiliaria/', idx: false, nav: 'inmobiliarias', stub: true },
   'unete.html': { canonical: '/unete.html', idx: true, nav: 'unete' },
   'vender.html': { canonical: '/vender.html', idx: true, nav: 'vender' },
+  'alertas.html': { canonical: '/alertas.html', idx: true, nav: 'comprar' },
   'favoritos.html': { canonical: false, idx: false, nav: '' },
   '404.html': { canonical: false, idx: false, nav: '' }
 };
@@ -622,7 +633,46 @@ function buildSitemaps() {
   files.forEach(f => fs.writeFileSync(path.join(ROOT, f[0]), xml(f[1], f[2])));
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` + files.map(f => `  <sitemap><loc>${SITE}/${f[0]}</loc><lastmod>${HOY}</lastmod></sitemap>`).join('\n') + '\n</sitemapindex>\n');
   fs.writeFileSync(path.join(ROOT, 'robots.txt'), (CFG.indexable ? '' : '# Web en modo demostración: las páginas llevan <meta name="robots" content="noindex">.\n# No se bloquea el rastreo para que los buscadores puedan leer el noindex.\n') +
-    'User-agent: *\nDisallow: /crm/\nDisallow: /build/\n\nSitemap: ' + SITE + '/sitemap.xml\n');
+    'User-agent: *\nDisallow: /crm/\nDisallow: /build/\nDisallow: /feed/\n\nSitemap: ' + SITE + '/sitemap.xml\n');
+}
+
+// ---------------- feed de inmuebles para las alertas por WhatsApp ----------------
+// Lo lee n8n cada pocos minutos para detectar inmuebles nuevos y avisar a quien
+// tenga una alerta que encaje. Solo inmuebles disponibles y solo los datos que
+// hacen falta para filtrar y para escribir el mensaje.
+function buildFeed() {
+  const items = disp.map(p => {
+    const d = DEL_DE_CIUDAD[p.ciudad];
+    return {
+      ref: p.ref,
+      op: p.op,
+      tipo: p.tipo,
+      titulo: p.titulo,
+      ciudad: p.ciudad,
+      provincia: p.provincia,
+      zona: p.zona,
+      precio: p.precio,
+      m2: p.m2,
+      hab: p.hab,
+      banos: p.banos,
+      garaje: !!p.garaje,
+      terraza: !!p.terraza,
+      ascensor: !!p.ascensor,
+      piscina: !!p.piscina,
+      jardin: !!p.jardin,
+      amueblado: !!p.amueblado,
+      vistasMar: !!p.vistasMar,
+      planta: p.planta,
+      estadoConservacion: p.estadoConservacion || '',
+      delegacion: d ? delMarca(d) : '',
+      url: SITE + p.url,
+      foto: SITE + img(p.fotos[0], 960),
+      fecha: p.fecha
+    };
+  }).sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+  const dir = path.join(ROOT, 'feed');
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'inmuebles.json'), JSON.stringify({ generado: new Date().toISOString(), total: items.length, inmuebles: items }, null, 0));
 }
 
 // ---------------- ejecución ----------------
@@ -634,5 +684,6 @@ buildAgentes();
 buildInmobiliarias();
 buildRoot();
 buildSitemaps();
+buildFeed();
 const tot = sitemap.paginas.length + sitemap.zonas.length + sitemap.inmuebles.length + sitemap.agentes.length;
 console.log(`Generadas ${written.length} páginas (${tot} indexables si se activa "indexable"). Modo: ${CFG.indexable ? 'INDEXABLE' : 'noindex (demo)'}`);

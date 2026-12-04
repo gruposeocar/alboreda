@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="canonical" href="https://alboreda.com/alertas.html">
+<title>Alertas por WhatsApp: te avisamos del piso que buscas · Alboreda</title>
+<meta name="description" content="Dinos qué buscas y te avisamos por WhatsApp en cuanto entre un inmueble que encaje, antes de que salga en los portales.">
+<meta name="theme-color" content="#0d1626">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marca/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fuentes/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/styles.css">
+<script src="/assets/data.js" defer></script>
+<script src="/assets/app.js" defer></script>
+</head>
+<body data-page="alertas" data-nav="comprar">
+<!--header--><div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div><header class="site"><div class="wrap"><a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#d7a56b" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="42" height="42" stroke-width="2"/><path d="M14 35 24 13l10 22" stroke-width="2.6"/><path d="M8 28h32" stroke-width="2.6"/></g></svg><span>Alboreda<small>Inmobiliaria</small></span></a><nav class="main" aria-label="Principal"><a href="/pisos-en-venta/" class="on" aria-current="page">Comprar</a><a href="/pisos-en-alquiler/">Alquilar</a><a href="/agentes/">Agentes</a><a href="/vender.html">Vender</a><a href="/inmobiliaria/">Delegaciones</a><a href="/unete.html">Trabaja con nosotros</a></nav><div class="head-cta"><a class="link" href="/favoritos.html">♡ Favoritos</a><a class="link" href="/crm/" rel="nofollow">Acceso agentes</a><a class="btn sm" href="/vender.html">Valora tu casa</a></div><button class="burger" aria-label="Menú">☰</button></div></header><!--/header-->
+
+<div class="wrap" style="padding:36px 22px 60px">
+
+  <!-- estado: confirmación o baja (lo pinta app.js) -->
+  <div id="al-estado" hidden></div>
+
+  <div id="al-form-wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">Alertas por WhatsApp</div>
+        <h2>Te avisamos en cuanto entre lo que buscas</h2>
+        <p>Dinos qué estás buscando y te escribimos por WhatsApp en cuanto un inmueble lo cumpla, normalmente antes de que llegue a los portales. Puedes darte de baja cuando quieras con un solo mensaje.</p>
+      </div>
+    </div>
+
+    <form class="form" id="al-form" style="max-width:720px">
+      <fieldset style="border:0;padding:0;margin:0 0 18px">
+        <legend class="h4" style="margin-bottom:8px">Qué buscas</legend>
+
+        <label class="fl">Operación
+          <select id="al-op" required>
+            <option value="venta">Comprar</option>
+            <option value="alquiler">Alquilar</option>
+          </select>
+        </label>
+
+        <label class="fl">Tipo de inmueble <span class="muted small">(puedes marcar varios)</span></label>
+        <div class="checks" id="al-tipos"></div>
+
+        <label class="fl">Ciudad
+          <select id="al-ciudad" required><option value="">Elige una ciudad</option></select>
+        </label>
+
+        <label class="fl">Zonas o barrios <span class="muted small">(opcional; si no marcas ninguna, toda la ciudad)</span></label>
+        <div class="checks" id="al-zonas"><p class="muted small">Elige primero una ciudad.</p></div>
+
+        <div class="grid g2">
+          <label class="fl">Precio máximo
+            <input id="al-max" type="number" min="0" step="1000" inputmode="numeric" placeholder="Ej. 150000">
+          </label>
+          <label class="fl">Precio mínimo <span class="muted small">(opcional)</span>
+            <input id="al-min" type="number" min="0" step="1000" inputmode="numeric" placeholder="Sin mínimo">
+          </label>
+        </div>
+
+        <div class="grid g2">
+          <label class="fl">Habitaciones (mínimo)
+            <select id="al-hab">
+              <option value="">Las que sean</option>
+              <option value="1">1 o más</option>
+              <option value="2">2 o más</option>
+              <option value="3">3 o más</option>
+              <option value="4">4 o más</option>
+            </select>
+          </label>
+          <label class="fl">Superficie mínima (m²)
+            <input id="al-m2" type="number" min="0" step="5" inputmode="numeric" placeholder="Sin mínimo">
+          </label>
+        </div>
+
+        <label class="fl">Imprescindibles <span class="muted small">(opcional)</span></label>
+        <div class="checks" id="al-extras">
+          <label class="check"><input type="checkbox" value="garaje"> Garaje</label>
+          <label class="check"><input type="checkbox" value="ascensor"> Ascensor</label>
+          <label class="check"><input type="checkbox" value="terraza"> Terraza</label>
+          <label class="check"><input type="checkbox" value="jardin"> Jardín</label>
+          <label class="check"><input type="checkbox" value="piscina"> Piscina</label>
+          <label class="check"><input type="checkbox" value="vistasMar"> Vistas al mar</label>
+        </div>
+      </fieldset>
+
+      <fieldset style="border:0;padding:0;margin:0 0 18px">
+        <legend class="h4" style="margin-bottom:8px">Dónde te avisamos</legend>
+        <div class="grid g2">
+          <label class="fl">Nombre
+            <input id="al-nombre" required placeholder="Tu nombre" autocomplete="given-name">
+          </label>
+          <label class="fl">WhatsApp
+            <input id="al-tel" required type="tel" inputmode="tel" placeholder="666 00 00 00" autocomplete="tel">
+          </label>
+        </div>
+        <p class="muted small">Te mandaremos un primer WhatsApp para que confirmes que el número es tuyo. La alerta no se activa hasta que lo confirmes.</p>
+        <label class="check"><input id="al-rgpd" type="checkbox" required> Acepto recibir avisos de inmuebles por WhatsApp y la política de privacidad de Alboreda.</label>
+      </fieldset>
+
+      <button class="btn block" id="al-enviar">Crear mi alerta</button>
+      <p class="muted small" id="al-aviso" style="margin-top:10px"></p>
+    </form>
+  </div>
+
+  <section class="seo-block" style="margin-top:40px">
+    <div class="grid g2" style="align-items:start">
+      <div>
+        <h2>Cómo funciona</h2>
+        <p>Cada vez que un agente de Alboreda da de alta un inmueble, el sistema comprueba las alertas activas y avisa por WhatsApp a quien encaje. No hay listas de correo ni newsletters: solo un mensaje cuando hay algo que de verdad te sirve.</p>
+        <p class="muted small">Puedes darte de baja desde el enlace que va en cada aviso, o respondiendo <b>BAJA</b> al mensaje.</p>
+      </div>
+      <div>
+        <h2>Preguntas frecuentes</h2>
+        <details><summary>¿Cuántos mensajes voy a recibir?</summary><p>Solo cuando entre un inmueble que cumpla lo que has pedido. Si pones condiciones muy abiertas recibirás más; puedes ajustarlas creando una alerta nueva más concreta.</p></details>
+        <details><summary>¿Puedo tener varias alertas?</summary><p>Sí. Crea una por cada búsqueda distinta (por ejemplo, un piso para vivir y un local para invertir).</p></details>
+        <details><summary>¿Tiene algún coste?</summary><p>No. El servicio es gratuito y no te compromete a nada.</p></details>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!--footer--><footer class="site"><div class="wrap"><div class="cols seo-cols"><div><h4>Pisos en venta</h4><a href="/pisos-en-venta/vigo/">Pisos en venta en Vigo</a><a href="/pisos-en-venta/ferrol/">Pisos en venta en Ferrol</a><a href="/pisos-en-venta/a-coruna/">Pisos en venta en A Coruña</a><a href="/pisos-en-venta/madrid/">Pisos en venta en Madrid</a><a href="/pisos-en-venta/barcelona/">Pisos en venta en Barcelona</a><a href="/pisos-en-venta/santiago-de-compostela/">Pisos en venta en Santiago de Compostela</a><a href="/pisos-en-venta/valencia/">Pisos en venta en Valencia</a><a href="/pisos-en-venta/santander/">Pisos en venta en Santander</a></div><div><h4>Pisos en alquiler</h4><a href="/pisos-en-alquiler/a-coruna/">Pisos en alquiler en A Coruña</a><a href="/pisos-en-alquiler/santiago-de-compostela/">Pisos en alquiler en Santiago de Compostela</a><a href="/pisos-en-alquiler/valencia/">Pisos en alquiler en Valencia</a><a href="/pisos-en-alquiler/lugo/">Pisos en alquiler en Lugo</a><a href="/pisos-en-alquiler/madrid/">Pisos en alquiler en Madrid</a><a href="/pisos-en-alquiler/barcelona/">Pisos en alquiler en Barcelona</a><a href="/pisos-en-alquiler/malaga/">Pisos en alquiler en Málaga</a><a href="/pisos-en-alquiler/marbella/">Pisos en alquiler en Marbella</a></div><div><h4>Casas en venta</h4><a href="/casas-en-venta/ferrol/">Casas en venta en Ferrol</a><a href="/casas-en-venta/madrid/">Casas en venta en Madrid</a><a href="/casas-en-venta/vigo/">Casas en venta en Vigo</a><a href="/casas-en-venta/a-coruna/">Casas en venta en A Coruña</a><a href="/casas-en-venta/naron/">Casas en venta en Narón</a><a href="/casas-en-venta/barcelona/">Casas en venta en Barcelona</a><a href="/casas-en-venta/santander/">Casas en venta en Santander</a><a href="/casas-en-venta/bilbao/">Casas en venta en Bilbao</a></div><div><h4>Inmobiliarias</h4><a href="/inmobiliaria/a-coruna/">Inmobiliaria en A Coruña</a><a href="/inmobiliaria/ferrol/">Inmobiliaria en Ferrol</a><a href="/inmobiliaria/santiago-de-compostela/">Inmobiliaria en Santiago de Compostela</a><a href="/inmobiliaria/vigo/">Inmobiliaria en Vigo</a><a href="/inmobiliaria/lugo/">Inmobiliaria en Lugo</a><a href="/inmobiliaria/oviedo/">Inmobiliaria en Oviedo</a><a href="/inmobiliaria/bilbao/">Inmobiliaria en Bilbao</a><a href="/inmobiliaria/madrid/">Inmobiliaria en Madrid</a><a href="/inmobiliaria/">Todas las oficinas →</a></div></div><div class="cols"><div><a class="logo" href="/" style="color:#fff"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#d7a56b" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="42" height="42" stroke-width="2"/><path d="M14 35 24 13l10 22" stroke-width="2.6"/><path d="M8 28h32" stroke-width="2.6"/></g></svg><span>Alboreda<small>Inmobiliaria</small></span></a><p style="margin-top:14px;max-width:320px">Inmobiliaria con delegaciones en toda España. Profesionales con nombre y apellidos, una sola forma de trabajar y la misma garantía en toda nuestra red.</p></div><div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/alertas.html">Alertas por WhatsApp</a></div><div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a><a href="/crm/" rel="nofollow">Acceso agentes (CRM)</a></div><div><h4>Alboreda</h4><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div><div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · Praza das Atochas 10, 15001 A Coruña</span><span>Aviso legal · Privacidad · Cookies</span></div></div></footer><!--/footer-->
+</body>
+</html>

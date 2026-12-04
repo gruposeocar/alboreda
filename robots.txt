@@ -3,5 +3,6 @@
 User-agent: *
 Disallow: /crm/
 Disallow: /build/
+Disallow: /feed/
 
 Sitemap: https://alboreda.com/sitemap.xml

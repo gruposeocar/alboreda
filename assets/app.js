@@ -307,7 +307,17 @@
     $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
     $('#f-open').onclick = function () { $('.filters').classList.add('open'); };
     $('#f-close').onclick = function () { $('.filters').classList.remove('open'); };
-    $('#f-alert').onclick = function () { toast('Alerta creada: te avisaremos de nuevos inmuebles (demo)'); };
+    $('#f-alert').onclick = function () {
+      var par = ['op=' + encodeURIComponent(st.op || 'venta')];
+      if (st.tipo) par.push('tipo=' + encodeURIComponent(st.tipo));
+      if (st.max) par.push('max=' + encodeURIComponent(st.max));
+      if (st.min) par.push('min=' + encodeURIComponent(st.min));
+      if (st.hab) par.push('hab=' + encodeURIComponent(st.hab));
+      if (st.m2) par.push('m2=' + encodeURIComponent(st.m2));
+      if (st.extras) par.push('extras=' + encodeURIComponent(st.extras));
+      if (st.q) par.push('ciudad=' + encodeURIComponent(st.q));
+      location.href = '/alertas.html?' + par.join('&');
+    };
     syncUI(); render();
   };
 
@@ -371,6 +381,131 @@
     $$('#e-plan button').forEach(function (b) { b.onclick = function () { plan = b.dataset.v; $$('#e-plan button').forEach(function (x) { x.classList.toggle('on', x === b); }); calc(); }; });
     ['#e-precio', '#e-ops', '#e-hon'].forEach(function (s) { $(s).oninput = calc; });
     calc();
+  };
+
+  // ---------- ALERTAS POR WHATSAPP (/alertas.html) ----------
+  var N8N = 'https://n8n.alboreda.com/webhook';
+  var AL_TIPOS = [
+    ['Piso', 'Piso, ático o dúplex'],
+    ['Casa', 'Casa o chalet'],
+    ['Local', 'Local u oficina'],
+    ['Terreno', 'Terreno o finca'],
+    ['Garaje', 'Garaje']
+  ];
+
+  pages.alertas = function () {
+    var q = qs();
+
+    // --- confirmar o darse de baja: llega desde el WhatsApp ---
+    if (q.c || q.b) {
+      var caja = $('#al-estado'), wrap = $('#al-form-wrap');
+      wrap.hidden = true; caja.hidden = false;
+      caja.innerHTML = '<div class="empty"><h3>Un momento…</h3><p class="muted">Estamos actualizando tu alerta.</p></div>';
+      fetch(N8N + '/alboreda-alerta-estado', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op: q.c ? 'confirmar' : 'baja', token: q.c || q.b })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok && q.c) caja.innerHTML = '<div class="empty"><h3>Alerta activada</h3><p class="muted">Ya está. Te escribimos por WhatsApp en cuanto entre algo que encaje con lo que buscas.</p><a class="btn" href="/pisos-en-venta/">Ver inmuebles ahora</a></div>';
+        else if (d && d.ok) caja.innerHTML = '<div class="empty"><h3>Te hemos dado de baja</h3><p class="muted">No volverás a recibir avisos. Si cambias de idea, puedes crear una alerta nueva cuando quieras.</p><a class="btn ghost" href="/alertas.html">Crear otra alerta</a></div>';
+        else caja.innerHTML = '<div class="empty"><h3>Este enlace ya no sirve</h3><p class="muted">Puede que lo hayas usado antes o que haya caducado.</p><a class="btn" href="/alertas.html">Crear una alerta</a></div>';
+      }).catch(function () {
+        caja.innerHTML = '<div class="empty"><h3>No hemos podido completarlo</h3><p class="muted">Vuelve a intentarlo en unos minutos o escríbenos y lo hacemos nosotros.</p></div>';
+      });
+      return;
+    }
+
+    if (!D) return;
+
+    // --- tipos ---
+    $('#al-tipos').innerHTML = AL_TIPOS.map(function (t) {
+      return '<label class="check"><input type="checkbox" value="' + t[0] + '"> ' + esc(t[1]) + '</label>';
+    }).join('');
+
+    // --- ciudades: solo donde Alboreda trabaja ---
+    var ciudadesConDel = {};
+    D.delegaciones.forEach(function (d) { (d.ciudades || []).forEach(function (c) { ciudadesConDel[c] = 1; }); });
+    var cds = D.ciudades.filter(function (c) { return ciudadesConDel[c.ciudad]; })
+      .sort(function (a, b) { return a.ciudad.localeCompare(b.ciudad, 'es'); });
+    $('#al-ciudad').innerHTML = '<option value="">Elige una ciudad</option>' +
+      cds.map(function (c) { return '<option value="' + esc(c.ciudad) + '">' + esc(c.ciudad) + '</option>'; }).join('');
+
+    function pintaZonas() {
+      var c = $('#al-ciudad').value;
+      var ciudad = D.ciudades.filter(function (x) { return x.ciudad === c; })[0];
+      if (!ciudad || !ciudad.zonas || !ciudad.zonas.length) {
+        $('#al-zonas').innerHTML = '<p class="muted small">' + (c ? 'En esta ciudad avisamos de toda la localidad.' : 'Elige primero una ciudad.') + '</p>';
+        return;
+      }
+      $('#al-zonas').innerHTML = ciudad.zonas.slice().sort(function (a, b) { return a.localeCompare(b, 'es'); })
+        .map(function (z) { return '<label class="check"><input type="checkbox" value="' + esc(z) + '"> ' + esc(z) + '</label>'; }).join('');
+    }
+    $('#al-ciudad').onchange = pintaZonas;
+
+    // --- precarga desde la URL (botón «Avísame» del buscador y de las landings) ---
+    if (q.op === 'alquiler' || q.op === 'venta') $('#al-op').value = q.op;
+    if (q.ciudad) { $('#al-ciudad').value = q.ciudad; }
+    pintaZonas();
+    if (q.zona) $$('#al-zonas input').forEach(function (i) { if (i.value === q.zona) i.checked = true; });
+    if (q.tipo) {
+      var pedidos = q.tipo.split(',');
+      $$('#al-tipos input').forEach(function (i) { if (pedidos.indexOf(i.value) >= 0) i.checked = true; });
+    }
+    if (q.max) $('#al-max').value = q.max;
+    if (q.min) $('#al-min').value = q.min;
+    if (q.hab) $('#al-hab').value = q.hab;
+    if (q.m2) $('#al-m2').value = q.m2;
+    if (q.extras) {
+      var ex = q.extras.split(',');
+      $$('#al-extras input').forEach(function (i) { if (ex.indexOf(i.value) >= 0) i.checked = true; });
+    }
+
+    // --- envío ---
+    var enviando = false;
+    $('#al-form').onsubmit = function (e) {
+      e.preventDefault();
+      if (enviando) return;
+      var aviso = $('#al-aviso');
+      var tel = $('#al-tel').value.replace(/[^0-9+]/g, '');
+      var soloDig = tel.replace(/\D/g, '');
+      if (soloDig.length < 9 || (soloDig.length === 9 && !/^[67]/.test(soloDig))) {
+        aviso.textContent = 'Revisa el número de WhatsApp: tiene que ser un móvil (empieza por 6 o 7).';
+        $('#al-tel').focus();
+        return;
+      }
+      var datos = {
+        nombre: $('#al-nombre').value.trim(),
+        telefono: tel,
+        op: $('#al-op').value,
+        tipos: $$('#al-tipos input:checked').map(function (i) { return i.value; }),
+        ciudad: $('#al-ciudad').value,
+        zonas: $$('#al-zonas input:checked').map(function (i) { return i.value; }),
+        precio_min: Number($('#al-min').value) || 0,
+        precio_max: Number($('#al-max').value) || 0,
+        hab_min: Number($('#al-hab').value) || 0,
+        m2_min: Number($('#al-m2').value) || 0,
+        extras: $$('#al-extras input:checked').map(function (i) { return i.value; }),
+        origen: location.pathname + location.search,
+        consentimiento: true
+      };
+      enviando = true;
+      var btn = $('#al-enviar'); var txt = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Creando tu alerta…';
+      aviso.textContent = '';
+      fetch(N8N + '/alboreda-alertas', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos)
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok) {
+          $('#al-form-wrap').innerHTML = '<div class="empty"><h3>Ya casi está</h3><p class="muted">Te acabamos de escribir por WhatsApp al <b>' + esc(tel) + '</b>. Abre el mensaje y pulsa el enlace para activar la alerta: así nos aseguramos de que el número es tuyo.</p><p class="muted small">Si no te llega en un par de minutos, revisa que el número esté bien y vuelve a intentarlo.</p></div>';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          aviso.textContent = (d && d.error) || 'No hemos podido crear la alerta. Inténtalo de nuevo en unos minutos.';
+          btn.disabled = false; btn.textContent = txt; enviando = false;
+        }
+      }).catch(function () {
+        aviso.textContent = 'No hemos podido conectar. Inténtalo de nuevo en unos minutos.';
+        btn.disabled = false; btn.textContent = txt; enviando = false;
+      });
+    };
   };
 
   // ---------- arranque ----------

@@ -411,3 +411,10 @@ footer.site .seo-cols a { font-size: 13px; }
 .landing-search .tabs { align-items: center; }
 .landing-search .tabs .btn.sm { margin-left: auto; }
 @media (max-width: 760px) { .landing-search .tabs .btn.sm { display: none; } }
+
+/* ---- aviso por WhatsApp en las landings ---- */
+.panel.alerta-wa{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.panel.alerta-wa>div{flex:1 1 320px;min-width:260px}
+.panel.alerta-wa .btn{flex:0 0 auto}
+#al-tipos,#al-zonas,#al-extras{display:flex;flex-wrap:wrap;gap:8px 16px;margin:4px 0 16px}
+#al-zonas{max-height:190px;overflow:auto}
