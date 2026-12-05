@@ -522,3 +522,30 @@ section.block.dark { background: var(--ink); }
 /* --- Historial del anuncio --- */
 .historial { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
 .historial .baja { color: var(--ok); font-weight: 600; }
+
+
+/* --- Buscar escribiendo como se habla --- */
+.nl-box { margin: 22px 0 6px; }
+.nl-box label { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.nl-row { display: flex; gap: 10px; }
+.nl-row input { flex: 1 1 auto; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 15px 18px; font-size: 16px; background: #fff; }
+.nl-row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.nl-row .btn { flex: 0 0 auto; padding: 0 30px; }
+.nl-out { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.nl-out b { font-weight: 600; }
+.nl-chip { background: var(--accent-soft); color: var(--accent-2); border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.nl-out .aviso { color: var(--muted); }
+@media (max-width: 640px) { .nl-row { flex-wrap: wrap; } .nl-row .btn { width: 100%; } }
+
+
+/* --- Pedir visita desde la ficha --- */
+.visita { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.visita h3 { font-size: 16px; margin: 0 0 2px; }
+.visita .dias, .visita .horas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.visita .dias button { flex: 1 1 42px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; }
+.visita .dias button b { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.visita .dias button span { font-size: 16px; font-weight: 600; }
+.visita .horas button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 9px 14px; font-size: 14px; cursor: pointer; min-height: 44px; }
+.visita .dias button.on, .visita .horas button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.visita .dias button.on b { color: rgba(255,255,255,.75); }
+.visita .btn.block { margin-top: 12px; }

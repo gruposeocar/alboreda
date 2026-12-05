@@ -398,6 +398,92 @@
       if (st.q) par.push('ciudad=' + encodeURIComponent(st.q));
       location.href = '/alertas.html?' + par.join('&');
     };
+
+    // ---- buscar escribiendo como se habla (sin IA: reglas) ----
+    function interpretar(txt) {
+      var t = norm(txt), out = {}, dicho = [];
+      function num(s) {
+        var n = parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
+        if (/mill/.test(s)) n *= 1e6; else if (/\bk\b|mil(?!l)/.test(s)) n *= 1000;
+        return Math.round(n);
+      }
+      // operación
+      if (/\balquil|\barrend|de alquiler/.test(t)) out.op = 'alquiler';
+      else if (/\bcompr|\bventa|\bvender/.test(t)) out.op = 'venta';
+      // tipo
+      var TIPOS = [['atico', 'Ático'], ['duplex', 'Dúplex'], ['estudio', 'Estudio'], ['chalet', 'Chalet'], ['adosado', 'Adosado'],
+                   ['finca', 'Finca rústica'], ['casa', 'Casa'], ['piso', 'Piso'], ['local', 'Local'], ['oficina', 'Oficina'],
+                   ['terreno', 'Terreno'], ['parcela', 'Terreno'], ['garaje', 'Garaje'], ['plaza de garaje', 'Garaje']];
+      var mejorTipo = null, posTipo = 1e9;
+      TIPOS.forEach(function (x) {
+        var m = t.match(new RegExp('\\b' + x[0]));
+        if (m && m.index < posTipo) { posTipo = m.index; mejorTipo = x; }
+      });
+      if (mejorTipo) { out.tipo = mejorTipo[1]; dicho.push(mejorTipo[1].toLowerCase()); }
+      // sitio: primero barrios, luego ciudades y provincias
+      var zonas = [];
+      DISP.forEach(function (p) { if (zonas.indexOf(p.zona) < 0) zonas.push(p.zona); });
+      var sitios = zonas.concat(D.ciudades.map(function (c) { return c.ciudad; }))
+        .concat(D.ciudades.map(function (c) { return c.provincia; }));
+      var mejor = '';
+      sitios.forEach(function (s) {
+        if (s && norm(s).length > 2 && t.indexOf(norm(s)) >= 0 && norm(s).length > norm(mejor).length) mejor = s;
+      });
+      if (mejor) { out.q = mejor; dicho.push('en ' + mejor); }
+      // precio
+      var mx = t.match(/(?:hasta|menos de|maximo|max|por debajo de|no mas de)\s*([\d.,]+)\s*(mil|millon\w*|k|€|euros)?/);
+      if (mx) { out.max = num(mx[1] + ' ' + (mx[2] || '')); dicho.push('hasta ' + eur(out.max)); }
+      var mn = t.match(/(?:desde|mas de|minimo|a partir de)\s*([\d.,]+)\s*(mil|millon\w*|k|€|euros)?/);
+      if (mn) { out.min = num(mn[1] + ' ' + (mn[2] || '')); dicho.push('desde ' + eur(out.min)); }
+      if (!mx && !mn) {
+        var solo = t.match(/([\d.,]+)\s*(mil|k|€|euros)/);
+        if (solo) { out.max = num(solo[1] + ' ' + solo[2]); dicho.push('hasta ' + eur(out.max)); }
+      }
+      // habitaciones y metros
+      var hb = t.match(/(\d+)\s*(?:\+)?\s*(?:hab|dorm|cuartos|habitaciones|dormitorios)/);
+      if (hb) { out.hab = hb[1]; dicho.push(hb[1] + ' habitaciones o más'); }
+      var ba = t.match(/(\d+)\s*(?:ba[nñ]os?)/);
+      if (ba) { out.banos = ba[1]; dicho.push(ba[1] + ' baños o más'); }
+      var me = t.match(/(\d+)\s*(?:m2|m²|metros)/);
+      if (me) { out.m2 = me[1]; dicho.push('desde ' + me[1] + ' m²'); }
+      // estado
+      if (/a reformar|para reformar|reformar/.test(t)) { out.cons = 'A reformar'; dicho.push('a reformar'); }
+      else if (/obra nueva|nuevo|nueva construccion/.test(t)) { out.cons = 'Obra nueva'; dicho.push('obra nueva'); }
+      else if (/reformad/.test(t)) { out.cons = 'Reformado'; dicho.push('reformado'); }
+      // extras
+      var EX = [['garaje', 'garaje'], ['ascensor', 'ascensor'], ['terraza', 'terraza'], ['piscina', 'piscina'],
+                ['jardin', 'jardín'], ['trastero', 'trastero'], ['amueblado', 'amueblado'], ['mascotas', 'admite mascotas'],
+                ['exterior', 'exterior'], ['vistasMar', 'vistas al mar'], ['calefaccion', 'calefacción']];
+      var ex = [];
+      EX.forEach(function (e) {
+        var pal = e[0] === 'vistasMar' ? 'vistas al mar|vista al mar' : e[0] === 'mascotas' ? 'mascota|perro|gato' : e[0] === 'jardin' ? 'jardin' : e[0];
+        if (new RegExp(pal).test(t)) { ex.push(e[0]); dicho.push(/^(admite|exterior)/.test(e[1]) ? e[1] : 'con ' + e[1]); }
+      });
+      if (ex.length) out.extras = ex.join(',');
+      if (dicho.length) dicho.unshift((out.op || st.op) === 'alquiler' ? 'en alquiler' : 'en venta');
+      return { st: out, dicho: dicho };
+    }
+
+    function buscarEnTexto(txt) {
+      var r = interpretar(txt), caja = $('#nl-out');
+      caja.hidden = false;
+      if (!r.dicho.length) {
+        caja.innerHTML = '<span class="aviso">No he sabido sacar nada de ahí. Prueba con algo como «piso de 3 habitaciones en Ferrol hasta 150.000 con garaje».</span>';
+        return;
+      }
+      st = Object.assign({ op: st.op, q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '',
+        cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }, r.st);
+      caja.innerHTML = '<b>He entendido:</b> ' + r.dicho.map(function (d) { return '<span class="nl-chip">' + esc(d) + '</span>'; }).join(' ') +
+        ' <span class="aviso">— ajústalo a mano en los filtros si me he colado.</span>';
+      syncUI(); render();
+      var res = $('#res-title'); if (res) res.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    if ($('#nl-form')) {
+      $('#nl-form').onsubmit = function (e) { e.preventDefault(); buscarEnTexto($('#nl-q').value); };
+      if (qs().texto) { $('#nl-q').value = qs().texto; }
+    }
+
     syncUI(); render();
   };
 
@@ -692,13 +778,49 @@
     $('#tasa-form').addEventListener('submit', function (e) { e.preventDefault(); });
   }
 
+
+  // ---------- PEDIR VISITA (ficha de inmueble) ----------
+  function pedirVisita() {
+    var cajaD = $('#v-dias'); if (!cajaD) return;
+    var wa = $('#wa-ficha'); if (!wa) return;
+    var HORAS = ['10:00', '11:30', '13:00', '17:00', '18:30'];
+    var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    var dias = [], d = new Date(); d.setHours(0, 0, 0, 0);
+    while (dias.length < 6) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0) dias.push(new Date(d));
+    }
+    var elegido = { dia: null, hora: null };
+    cajaD.innerHTML = dias.map(function (x, i) {
+      return '<button type="button" data-i="' + i + '"><b>' + DIAS[x.getDay()].slice(0, 3) + '</b><span>' + x.getDate() + '</span></button>';
+    }).join('');
+    $('#v-horas').innerHTML = HORAS.map(function (h) { return '<button type="button" data-h="' + h + '">' + h + '</button>'; }).join('');
+
+    function pinta() {
+      $$('#v-dias button').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === elegido.dia); });
+      $$('#v-horas button').forEach(function (b) { b.classList.toggle('on', b.dataset.h === elegido.hora); });
+      var btn = $('#v-pedir');
+      if (elegido.dia === null || !elegido.hora) { btn.hidden = true; return; }
+      var x = dias[elegido.dia];
+      var cuando = DIAS[x.getDay()] + ' ' + x.getDate() + ' de ' + MES[x.getMonth()] + ' a las ' + elegido.hora;
+      var txt = 'Hola, me gustaría ver el inmueble ' + wa.dataset.ref + ' (' + wa.dataset.titulo + ').\n\n¿Podría ser el ' + cuando + '?\n' + wa.dataset.url;
+      btn.hidden = false;
+      btn.href = 'https://wa.me/' + wa.dataset.tel + '?text=' + encodeURIComponent(txt);
+      btn.target = '_blank'; btn.rel = 'noopener';
+      btn.textContent = 'Pedir visita el ' + cuando.replace(' de ' + MES[x.getMonth()], '');
+    }
+    cajaD.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; elegido.dia = +b.dataset.i; pinta(); };
+    $('#v-horas').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; elegido.hora = b.dataset.h; pinta(); };
+  }
+
   // ---------- arranque ----------
   function boot() {
     var page = document.body.dataset.page;
     var bg = $('.burger'); if (bg) bg.onclick = function () { $('header.site').classList.toggle('open'); };
     if (pages[page]) pages[page]();
     buscadorCaja();
-    paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps(); tasador();
+    paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps(); tasador(); pedirVisita();
     var sh = $('[data-share]'); if (sh) sh.onclick = function () { if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(function () {}); else { if (navigator.clipboard) navigator.clipboard.writeText(location.href); toast('Enlace copiado'); } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

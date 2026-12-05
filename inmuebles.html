@@ -19,6 +19,14 @@
 <body data-page="search" data-nav="inmuebles">
 <!--header--><div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div><header class="site"><div class="wrap"><a class="logo" href="/"><span>Alboreda</span></a><nav class="main" aria-label="Principal"><a href="/pisos-en-venta/" class="on" aria-current="page">Comprar</a><a href="/pisos-en-alquiler/">Alquilar</a><a href="/vender.html">Vender</a><a href="/inmobiliaria/">Delegaciones</a></nav><div class="head-cta"><a class="link" href="/favoritos.html">♡ Favoritos</a><a class="btn sm alerta-cta" href="/alertas.html"><span class="pulso" aria-hidden="true"></span>Crear alerta</a><a class="btn sm ghost" href="/vender.html">Valora tu casa</a></div><button class="burger" aria-label="Menú">☰</button></div></header><!--/header-->
 <div class="wrap">
+<form id="nl-form" class="nl-box">
+  <label for="nl-q">Dime lo que buscas</label>
+  <div class="nl-row">
+    <input id="nl-q" type="text" placeholder="Casa con finca a menos de 150.000 € en Ferrol, para reformar y con garaje" autocomplete="off">
+    <button class="btn" type="submit">Buscar</button>
+  </div>
+  <div id="nl-out" class="nl-out" hidden></div>
+</form>
 <div class="search-layout">
   <aside class="filters">
     <div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0">Operación</h4><button id="f-close" class="btn ghost sm mobile-filter-btn">✕ Cerrar</button></div>
