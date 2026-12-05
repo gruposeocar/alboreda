@@ -13,6 +13,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function eur(n) { return Number(n).toLocaleString('es-ES', { maximumFractionDigits: 0 }) + ' €'; }
   function precioTxt(p) { return eur(p.precio) + (p.op === 'alquiler' ? '<small>/mes</small>' : ''); }
+  function soloNum(v) { var n = String(v == null ? '' : v).replace(/[^0-9]/g, ''); return n ? n : ''; }
   function qs() { var o = {}; new URLSearchParams(location.search).forEach(function (v, k) { o[k] = v; }); return o; }
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function slugify(t) { return norm(t).replace(/ñ/g, 'n').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
@@ -77,7 +78,7 @@
   function acard(a) {
     var d = by.del[a.delegacion];
     return '<a class="acard" href="' + a.url + '"><div class="top">' + av(a, 'lg') + '<div><h3>' + esc(a.nombre + ' ' + a.apellidos) + '</h3><div class="role">' + esc(a.nivel) + ' · ' + esc(a.ciudad) + '</div>' +
-      '<div class="stars">' + stars(a.valoracion) + '<span>' + a.valoracion.toFixed(1) + ' (' + a.resenas + ')</span></div></div></div>' +
+      '</div></div>' +
       '<div class="chips">' + a.especialidades.map(function (e) { return '<span class="chip">' + esc(e) + '</span>'; }).join('') + '</div>' +
       '<div class="kpis"><div><b>' + a.activos + '</b><span>en cartera</span></div><div><b>' + a.ventas12m + '</b><span>operaciones 12m</span></div><div><b>' + a.anios + '</b><span>años exp.</span></div></div>' +
       '<div class="small muted">Delegación ' + esc(delNombre(d)) + ' · ' + esc(a.idiomas.join(', ')) + '</div></a>';
@@ -178,19 +179,25 @@
     if ($('#ciudades-dl')) $('#ciudades-dl').innerHTML = C.map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
     $('#home-search').onsubmit = function (e) {
       e.preventDefault();
-      var q = norm($('#hs-q').value.trim()), t = $('#hs-tipo').value, mx = $('#hs-max').value;
-      var cat = 'pisos'; CATS.forEach(function (k) { if (k[1].indexOf(t) >= 0) cat = k[0]; });
+      var q = norm($('#hs-q').value.trim()), t = $('#hs-tipo').value;
+      var mn = soloNum($('#hs-min') && $('#hs-min').value), mx = soloNum($('#hs-max') && $('#hs-max').value);
+      // El tipo puede venir como categoría entera («cat:pisos») o como tipo suelto («Ático»).
+      var esCat = t.indexOf('cat:') === 0, cat = esCat ? t.slice(4) : 'pisos';
+      if (!esCat && t) CATS.forEach(function (k) { if (k[1].indexOf(t) >= 0) cat = k[0]; });
       if (cat === 'terrenos' && op === 'alquiler') cat = 'pisos';
       var city = C.filter(function (c) { return norm(c[0]) === q; })[0];
       var prov = C.filter(function (c) { return norm(c[2]) === q; })[0];
       var base = '/' + cat + '-en-' + op + '/';
-      if (!mx && (!t || ['Piso', 'Casa', 'Local', 'Terreno', 'Garaje'].indexOf(t) >= 0 || cat === 'pisos' || cat === 'casas')) {
+      // Sin precio y sin tipo concreto, a la landing limpia (es la que posiciona).
+      if (!mx && !mn && (!t || esCat)) {
         if (!q) { location.href = base; return; }
         if (city) { location.href = base + city[1] + '/'; return; }
         if (prov && C.filter(function (c) { return c[2] === prov[2]; }).length > 1) { location.href = base + 'provincia-' + slugify(prov[2]) + '/'; return; }
       }
       var p = new URLSearchParams({ op: op });
-      if (q) p.set('q', $('#hs-q').value.trim()); if (t) p.set('tipo', t); if (mx) p.set('max', mx);
+      if (q) p.set('q', $('#hs-q').value.trim());
+      if (t) p.set('tipo', t);
+      if (mn) p.set('min', mn); if (mx) p.set('max', mx);
       location.href = '/inmuebles.html?' + p.toString();
     };
   };
@@ -198,12 +205,18 @@
   // ---------- BUSCADOR AVANZADO (noindex; canonical a la landing limpia) ----------
   pages.search = function () {
     if (!D) return;
-    var st = Object.assign({ op: 'venta', q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', orden: 'recientes', pag: '1', vista: 'lista', extras: '' }, qs());
+    var st = Object.assign({ op: 'venta', q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', orden: 'recientes', pag: '1', vista: 'lista', extras: '' }, qs());
     var PER = 18, map, layer;
     var EXTRAS = [['garaje', 'Garaje'], ['ascensor', 'Ascensor'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['trastero', 'Trastero'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['vistasMar', 'Vistas al mar'], ['exclusiva', 'Exclusiva Alboreda'], ['bajada', 'Han bajado de precio'], ['visitaVirtual', 'Visita virtual 3D']];
     var DISP = D.inmuebles.filter(function (p) { return p.estado === 'Disponible'; });
 
-    $('#f-tipo').innerHTML = '<option value="">Todos los tipos</option>' + D.tipos.map(function (t) { return '<option>' + t + '</option>'; }).join('');
+    var GRUPOS = [['pisos', 'Pisos, áticos y dúplex'], ['casas', 'Casas y chalets'], ['locales', 'Locales y oficinas'], ['terrenos', 'Terrenos'], ['garajes', 'Garajes']];
+    $('#f-tipo').innerHTML = '<option value="">Todo tipo de inmueble</option>' + GRUPOS.map(function (g, i) {
+      var tipos = CATS[i][1].filter(function (t) { return D.tipos.indexOf(t) >= 0; });
+      if (!tipos.length) return '';
+      return '<optgroup label="' + g[1] + '"><option value="cat:' + g[0] + '">Todos: ' + g[1].toLowerCase() + '</option>' +
+        tipos.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</optgroup>';
+    }).join('');
     $('#f-dl').innerHTML = D.ciudades.map(function (c) { return '<option value="' + esc(c.ciudad) + '">'; }).join('') +
       Array.from(new Set(D.ciudades.map(function (c) { return c.provincia; }))).map(function (p) { return '<option value="' + esc(p) + '">'; }).join('');
     $('#f-extras').innerHTML = EXTRAS.map(function (x) { return '<label><input type="checkbox" value="' + x[0] + '"> ' + x[1] + '</label>'; }).join('');
@@ -219,7 +232,7 @@
     }
     function syncUI() {
       $$('#f-op button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.op); });
-      $('#f-q').value = st.q; $('#f-tipo').value = st.tipo; $('#f-min').value = st.min; $('#f-max').value = st.max; $('#f-m2').value = st.m2;
+      $('#f-q').value = st.q; $('#f-tipo').value = st.tipo; $('#f-min').value = st.min; $('#f-max').value = st.max; $('#f-m2').value = st.m2; $('#f-m2max').value = st.m2max;
       $$('#f-hab button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.hab); });
       $$('#f-banos button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.banos); });
       var ex = st.extras ? st.extras.split(',') : [];
@@ -231,13 +244,19 @@
       var q = norm(st.q), ex = st.extras ? st.extras.split(',') : [];
       var r = DISP.filter(function (p) {
         if (p.op !== st.op) return false;
-        if (st.tipo && p.tipo !== st.tipo) return false;
+        if (st.tipo) {
+          if (st.tipo.indexOf('cat:') === 0) {
+            var grupo = CATS.filter(function (k) { return k[0] === st.tipo.slice(4); })[0];
+            if (!grupo || grupo[1].indexOf(p.tipo) < 0) return false;
+          } else if (p.tipo !== st.tipo) return false;
+        }
         if (q && norm(p.ciudad + ' ' + p.provincia + ' ' + p.zona + ' ' + p.comunidad + ' ' + p.ref + ' ' + p.titulo).indexOf(q) < 0) return false;
         if (st.min && p.precio < +st.min) return false;
         if (st.max && p.precio > +st.max) return false;
         if (st.hab && p.hab < +st.hab) return false;
         if (st.banos && p.banos < +st.banos) return false;
         if (st.m2 && p.m2 < +st.m2) return false;
+        if (st.m2max && p.m2 > +st.m2max) return false;
         for (var i = 0; i < ex.length; i++) if (!p[ex[i]]) return false;
         return true;
       });
@@ -300,11 +319,11 @@
     $$('#vista button').forEach(function (b) { b.onclick = function () { set('vista', b.dataset.v); }; });
     var deb; $('#f-q').oninput = function () { clearTimeout(deb); var v = this.value; deb = setTimeout(function () { set('q', v.trim()); }, 250); };
     $('#f-tipo').onchange = function () { set('tipo', this.value); };
-    ['min', 'max', 'm2'].forEach(function (k) { $('#f-' + k).onchange = function () { set(k, this.value); }; });
+    ['min', 'max', 'm2', 'm2max'].forEach(function (k) { $('#f-' + k).onchange = function () { set(k, this.value); }; });
     $('#f-extras').onchange = function () { set('extras', $$('#f-extras input:checked').map(function (i) { return i.value; }).join(',')); };
     $('#orden').onchange = function () { set('orden', this.value); };
     $('#pager').onclick = function (e) { var b = e.target.closest('button[data-p]'); if (!b) return; set('pag', b.dataset.p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-    $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
+    $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
     $('#f-open').onclick = function () { $('.filters').classList.add('open'); };
     $('#f-close').onclick = function () { $('.filters').classList.remove('open'); };
     $('#f-alert').onclick = function () {
@@ -338,7 +357,7 @@
         if (t && norm(a.nombre + ' ' + a.apellidos + ' ' + a.ciudad + ' ' + by.del[a.delegacion].nombre).indexOf(t) < 0) return false;
         return true;
       });
-      r.sort(function (a, b) { return ord === 'ventas' ? b.ventas12m - a.ventas12m : ord === 'exp' ? b.anios - a.anios : ord === 'activos' ? b.activos - a.activos : b.valoracion - a.valoracion || b.resenas - a.resenas; });
+      r.sort(function (a, b) { return ord === 'exp' ? b.anios - a.anios : ord === 'activos' ? b.activos - a.activos : b.ventas12m - a.ventas12m; });
       $('#a-count').textContent = r.length + ' agentes';
       $('#a-list').innerHTML = r.length ? r.map(acard).join('') : '<div class="empty" style="grid-column:1/-1">No encontramos agentes con esos criterios.</div>';
     }
@@ -416,89 +435,151 @@
 
     if (!D) return;
 
-    // --- tipos ---
-    $('#al-tipos').innerHTML = AL_TIPOS.map(function (t) {
-      return '<label class="check"><input type="checkbox" value="' + t[0] + '"> ' + esc(t[1]) + '</label>';
-    }).join('');
-
-    // --- ciudades: solo donde Alboreda trabaja ---
+    // ---- ciudades donde Alboreda trabaja ----
     var ciudadesConDel = {};
     D.delegaciones.forEach(function (d) { (d.ciudades || []).forEach(function (c) { ciudadesConDel[c] = 1; }); });
-    var cds = D.ciudades.filter(function (c) { return ciudadesConDel[c.ciudad]; })
+    var CDS = D.ciudades.filter(function (c) { return ciudadesConDel[c.ciudad]; })
       .sort(function (a, b) { return a.ciudad.localeCompare(b.ciudad, 'es'); });
-    $('#al-ciudad').innerHTML = '<option value="">Elige una ciudad</option>' +
-      cds.map(function (c) { return '<option value="' + esc(c.ciudad) + '">' + esc(c.ciudad) + '</option>'; }).join('');
 
-    function pintaZonas() {
-      var c = $('#al-ciudad').value;
+    var cont = $('#al-busquedas'), tpl = $('#al-tpl');
+
+    function pintaZonas(bq) {
+      var c = bq.querySelector('.b-ciudad').value;
       var ciudad = D.ciudades.filter(function (x) { return x.ciudad === c; })[0];
+      var caja = bq.querySelector('.b-zonas');
       if (!ciudad || !ciudad.zonas || !ciudad.zonas.length) {
-        $('#al-zonas').innerHTML = '<p class="muted small">' + (c ? 'En esta ciudad avisamos de toda la localidad.' : 'Elige primero una ciudad.') + '</p>';
+        caja.innerHTML = '<p class="muted small">' + (c ? 'En esta ciudad avisamos de toda la localidad.' : 'Elige primero una ciudad.') + '</p>';
         return;
       }
-      $('#al-zonas').innerHTML = ciudad.zonas.slice().sort(function (a, b) { return a.localeCompare(b, 'es'); })
+      caja.innerHTML = ciudad.zonas.slice().sort(function (x, y) { return x.localeCompare(y, 'es'); })
         .map(function (z) { return '<label class="check"><input type="checkbox" value="' + esc(z) + '"> ' + esc(z) + '</label>'; }).join('');
     }
-    $('#al-ciudad').onchange = pintaZonas;
 
-    // --- precarga desde la URL (botón «Avísame» del buscador y de las landings) ---
-    if (q.op === 'alquiler' || q.op === 'venta') $('#al-op').value = q.op;
-    if (q.ciudad) { $('#al-ciudad').value = q.ciudad; }
-    pintaZonas();
-    if (q.zona) $$('#al-zonas input').forEach(function (i) { if (i.value === q.zona) i.checked = true; });
-    if (q.tipo) {
-      var pedidos = q.tipo.split(',');
-      $$('#al-tipos input').forEach(function (i) { if (pedidos.indexOf(i.value) >= 0) i.checked = true; });
+    function renumera() {
+      var bqs = $$('#al-busquedas .busqueda');
+      bqs.forEach(function (b, i) {
+        b.querySelector('.b-num').textContent = 'Búsqueda ' + (i + 1);
+        b.querySelector('.b-quitar').hidden = bqs.length < 2;
+      });
+      $('#al-add').textContent = bqs.length >= 5 ? 'Máximo cinco búsquedas' : '+ Añadir otra búsqueda';
+      $('#al-add').disabled = bqs.length >= 5;
     }
-    if (q.max) $('#al-max').value = q.max;
-    if (q.min) $('#al-min').value = q.min;
-    if (q.hab) $('#al-hab').value = q.hab;
-    if (q.m2) $('#al-m2').value = q.m2;
+
+    function nuevaBusqueda() {
+      var bq = tpl.content.firstElementChild.cloneNode(true);
+      bq.querySelector('.b-tipos').innerHTML = AL_TIPOS.map(function (t) {
+        return '<label class="check"><input type="checkbox" value="' + t[0] + '"> ' + esc(t[1]) + '</label>';
+      }).join('');
+      bq.querySelector('.b-ciudad').innerHTML = '<option value="">Elige una ciudad</option>' +
+        CDS.map(function (c) { return '<option value="' + esc(c.ciudad) + '">' + esc(c.ciudad) + '</option>'; }).join('');
+      bq.querySelector('.b-ciudad').onchange = function () { pintaZonas(bq); };
+      bq.querySelector('.b-quitar').onclick = function () { bq.remove(); renumera(); };
+      cont.appendChild(bq);
+      renumera();
+      return bq;
+    }
+
+    var primera = nuevaBusqueda();
+    $('#al-add').onclick = function () { nuevaBusqueda().scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+
+    // ---- precarga de la primera búsqueda desde la URL (botón «Avísame») ----
+    if (q.op === 'alquiler' || q.op === 'venta') primera.querySelector('.b-op').value = q.op;
+    if (q.ciudad) primera.querySelector('.b-ciudad').value = q.ciudad;
+    pintaZonas(primera);
+    if (q.zona) $$('.b-zonas input', primera).forEach(function (i) { if (i.value === q.zona) i.checked = true; });
+    if (q.tipo) {
+      var pedidos = q.tipo.replace('cat:pisos', 'Piso').replace('cat:casas', 'Casa').replace('cat:locales', 'Local').replace('cat:terrenos', 'Terreno').replace('cat:garajes', 'Garaje').split(',');
+      $$('.b-tipos input', primera).forEach(function (i) { if (pedidos.indexOf(i.value) >= 0) i.checked = true; });
+    }
+    if (q.max) primera.querySelector('.b-max').value = q.max;
+    if (q.min) primera.querySelector('.b-min').value = q.min;
+    if (q.hab) primera.querySelector('.b-hab').value = q.hab;
+    if (q.m2) primera.querySelector('.b-m2').value = q.m2;
     if (q.extras) {
       var ex = q.extras.split(',');
-      $$('#al-extras input').forEach(function (i) { if (ex.indexOf(i.value) >= 0) i.checked = true; });
+      $$('.b-extras input', primera).forEach(function (i) { if (ex.indexOf(i.value) >= 0) i.checked = true; });
     }
 
-    // --- envío ---
+    // ---- canales: WhatsApp, email o los dos ----
+    function syncCanales() {
+      var wa = $('#al-c-wa').checked, mail = $('#al-c-mail').checked;
+      $('#al-wrap-tel').hidden = !wa;
+      $('#al-wrap-mail').hidden = !mail;
+      $('#al-tel').required = wa; $('#al-email').required = mail;
+      $('#al-nota').textContent = wa && mail
+        ? 'Te escribiremos por WhatsApp y te mandaremos un email para que confirmes que son tuyos. Las alertas no se activan hasta que lo confirmes.'
+        : mail ? 'Te mandaremos un email para que confirmes la dirección. Las alertas no se activan hasta que lo confirmes.'
+        : 'Te mandaremos un primer WhatsApp para que confirmes que el número es tuyo. Las alertas no se activan hasta que lo confirmes.';
+    }
+    $('#al-canales').onchange = syncCanales;
+    syncCanales();
+
+    // ---- envío ----
     var enviando = false;
     $('#al-form').onsubmit = function (e) {
       e.preventDefault();
       if (enviando) return;
       var aviso = $('#al-aviso');
-      var tel = $('#al-tel').value.replace(/[^0-9+]/g, '');
-      var soloDig = tel.replace(/\D/g, '');
-      if (soloDig.length < 9 || (soloDig.length === 9 && !/^[67]/.test(soloDig))) {
-        aviso.textContent = 'Revisa el número de WhatsApp: tiene que ser un móvil (empieza por 6 o 7).';
-        $('#al-tel').focus();
-        return;
+      var wa = $('#al-c-wa').checked, mail = $('#al-c-mail').checked;
+      if (!wa && !mail) { aviso.textContent = 'Elige al menos una forma de avisarte: WhatsApp o email.'; return; }
+
+      var tel = '';
+      if (wa) {
+        tel = $('#al-tel').value.replace(/[^0-9+]/g, '');
+        var soloDig = tel.replace(/\D/g, '');
+        if (soloDig.length < 9 || (soloDig.length === 9 && !/^[67]/.test(soloDig))) {
+          aviso.textContent = 'Revisa el número de WhatsApp: tiene que ser un móvil (empieza por 6 o 7).';
+          $('#al-tel').focus(); return;
+        }
       }
+      var email = mail ? $('#al-email').value.trim() : '';
+      if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) {
+        aviso.textContent = 'Revisa el email: parece que falta algo.';
+        $('#al-email').focus(); return;
+      }
+
+      var busquedas = $$('#al-busquedas .busqueda').map(function (bq) {
+        return {
+          op: bq.querySelector('.b-op').value,
+          tipos: $$('.b-tipos input:checked', bq).map(function (i) { return i.value; }),
+          ciudad: bq.querySelector('.b-ciudad').value,
+          zonas: $$('.b-zonas input:checked', bq).map(function (i) { return i.value; }),
+          precio_min: Number(bq.querySelector('.b-min').value) || 0,
+          precio_max: Number(bq.querySelector('.b-max').value) || 0,
+          hab_min: Number(bq.querySelector('.b-hab').value) || 0,
+          m2_min: Number(bq.querySelector('.b-m2').value) || 0,
+          extras: $$('.b-extras input:checked', bq).map(function (i) { return i.value; })
+        };
+      });
+      var sinCiudad = busquedas.filter(function (b) { return !b.ciudad; }).length;
+      if (sinCiudad) { aviso.textContent = 'Elige una ciudad en cada búsqueda.'; return; }
+
       var datos = {
         nombre: $('#al-nombre').value.trim(),
+        canales: [wa ? 'whatsapp' : null, mail ? 'email' : null].filter(Boolean),
         telefono: tel,
-        op: $('#al-op').value,
-        tipos: $$('#al-tipos input:checked').map(function (i) { return i.value; }),
-        ciudad: $('#al-ciudad').value,
-        zonas: $$('#al-zonas input:checked').map(function (i) { return i.value; }),
-        precio_min: Number($('#al-min').value) || 0,
-        precio_max: Number($('#al-max').value) || 0,
-        hab_min: Number($('#al-hab').value) || 0,
-        m2_min: Number($('#al-m2').value) || 0,
-        extras: $$('#al-extras input:checked').map(function (i) { return i.value; }),
+        email: email,
+        busquedas: busquedas,
         origen: location.pathname + location.search,
         consentimiento: true
       };
+      // Los campos de la primera búsqueda van también arriba, para el flujo antiguo.
+      Object.keys(busquedas[0]).forEach(function (k) { datos[k] = busquedas[0][k]; });
+
       enviando = true;
       var btn = $('#al-enviar'); var txt = btn.textContent;
-      btn.disabled = true; btn.textContent = 'Creando tu alerta…';
+      btn.disabled = true; btn.textContent = 'Creando tus alertas…';
       aviso.textContent = '';
       fetch(N8N + '/alboreda-alertas', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos)
       }).then(function (r) { return r.json(); }).then(function (d) {
         if (d && d.ok) {
-          $('#al-form-wrap').innerHTML = '<div class="empty"><h3>Ya casi está</h3><p class="muted">Te acabamos de escribir por WhatsApp al <b>' + esc(tel) + '</b>. Abre el mensaje y pulsa el enlace para activar la alerta: así nos aseguramos de que el número es tuyo.</p><p class="muted small">Si no te llega en un par de minutos, revisa que el número esté bien y vuelve a intentarlo.</p></div>';
+          var donde = wa && mail ? 'por WhatsApp al <b>' + esc(tel) + '</b> y por email a <b>' + esc(email) + '</b>'
+            : mail ? 'por email a <b>' + esc(email) + '</b>' : 'por WhatsApp al <b>' + esc(tel) + '</b>';
+          $('#al-form-wrap').innerHTML = '<div class="empty"><h3>Ya casi está</h3><p class="muted">Te acabamos de escribir ' + donde + '. Ábrelo y pulsa el enlace para activar ' + (busquedas.length > 1 ? 'tus ' + busquedas.length + ' alertas' : 'la alerta') + ': así nos aseguramos de que el contacto es tuyo.</p><p class="muted small">Si no te llega en un par de minutos, revisa que esté bien escrito y vuelve a intentarlo.</p></div>';
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
-          aviso.textContent = (d && d.error) || 'No hemos podido crear la alerta. Inténtalo de nuevo en unos minutos.';
+          aviso.textContent = (d && d.error) || 'No hemos podido crear las alertas. Inténtalo de nuevo en unos minutos.';
           btn.disabled = false; btn.textContent = txt; enviando = false;
         }
       }).catch(function () {
