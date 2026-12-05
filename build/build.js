@@ -32,6 +32,13 @@ const img = (id, w) => D.img(id, w);
 const srcset = id => `${img(id, 480)} 480w, ${img(id, 960)} 960w`;
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 const plural = (n, s, p) => n === 1 ? s : p;
+function antiguedad(fecha) {
+  const d = Math.round((new Date(HOY) - new Date(fecha)) / 86400000);
+  if (d <= 1) return 'hoy';
+  if (d < 14) return 'hace ' + d + ' días';
+  if (d < 60) return 'hace ' + Math.round(d / 7) + ' semanas';
+  return 'hace ' + Math.round(d / 30) + ' meses';
+}
 function stars(v) { const f = Math.round(v); return '★★★★★'.slice(0, f) + '☆☆☆☆☆'.slice(0, 5 - f); }
 const AG = {}; D.agentes.forEach(a => { AG[a.id] = a; });
 const DEL = {}; D.delegaciones.forEach(d => { DEL[d.id] = d; });
@@ -434,7 +441,7 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
 <div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>
 <form class="form" data-demo="Mensaje enviado a ${esc(a.nombre)}. Te responderá en breve."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${a.tel.replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
-<p class="small muted" style="margin:14px 0 0">Ref. ${p.ref} · Actualizado el ${new Date(p.fecha).toLocaleDateString('es-ES')}</p></div>
+<div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
 <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn ghost sm" style="flex:1" data-share>Compartir</button></div></div></aside></div>
 <section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(pcard).join('')}</div></section>
 <div style="height:60px"></div></div>
@@ -651,6 +658,19 @@ ${crumbsHTML([['Inicio', '/'], ['Precio de la vivienda', '/precio-vivienda/'], [
     write(u, page({ path: u, title: `Precio de la vivienda en ${c.ciudad}: ${num(f.m2)} €/m² | Alboreda`, desc: `El metro cuadrado en ${c.ciudad} está en ${num(f.m2)} € en venta. Precio por barrios y precio medio, con la cartera de Alboreda.`, robots: robots(true), body, ld, nav: '', pageType: 'static' }));
     sitemap.paginas.push({ loc: u, lastmod: HOY, prio: '0.6' });
   });
+  // precios por barrio, para la valoración instantánea del navegador
+  const feed = {};
+  filas.forEach(f => {
+    const barrios = {};
+    [...new Set(f.v.map(p => p.zona))].forEach(z => {
+      const l = f.v.filter(p => p.zona === z);
+      if (l.length >= 2 && eurM2(l)) barrios[z] = eurM2(l);
+    });
+    feed[f.c.ciudad] = { m2: f.m2, barrios };
+  });
+  const dirF = path.join(ROOT, 'feed');
+  if (!fs.existsSync(dirF)) fs.mkdirSync(dirF, { recursive: true });
+  fs.writeFileSync(path.join(dirF, 'precios.json'), JSON.stringify({ generado: HOY, ciudades: feed }));
   return filas;
 }
 

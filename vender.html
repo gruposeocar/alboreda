@@ -36,9 +36,21 @@
 </div></section>
 <section class="block" id="valoracion"><div class="wrap">
   <div class="grid g2" style="align-items:start">
+    <div>
+    <div class="panel tasa" style="padding:30px;margin-bottom:18px">
+      <h2 style="font-size:26px;font-weight:600;margin-bottom:6px">¿Cuánto vale? Una idea, ahora mismo</h2>
+      <p class="muted" style="margin-bottom:18px">Con los precios reales a los que se publica en tu barrio. Tarda diez segundos y no hace falta dejar ningún dato.</p>
+      <form id="tasa-form" class="form">
+        <div class="row"><div><label for="t-ciudad">Ciudad</label><select id="t-ciudad"></select></div><div><label for="t-zona">Barrio</label><select id="t-zona"></select></div></div>
+        <div class="row"><div><label for="t-m2">Superficie (m²)</label><input id="t-m2" type="number" min="20" max="1000" value="90"></div><div><label for="t-estado">Estado</label><select id="t-estado"><option value="1.12">Reformado o nuevo</option><option value="1" selected>Buen estado</option><option value="0.82">A reformar</option></select></div></div>
+        <div class="row"><div><label for="t-ascensor">Ascensor</label><select id="t-ascensor"><option value="1">Sí</option><option value="0.94">No</option></select></div><div><label for="t-exterior">Luz</label><select id="t-exterior"><option value="1">Exterior</option><option value="0.93">Interior</option></select></div></div>
+      </form>
+      <div id="t-out" class="tasa-out" hidden></div>
+    </div>
+
     <div class="panel" style="padding:30px">
-      <h2 style="font-family:var(--serif);font-size:28px;font-weight:600">Valoración gratuita</h2>
-      <p class="muted">Te la prepara un agente de tu zona en 48 horas.</p>
+      <h2 style="font-size:26px;font-weight:600">Valoración de verdad, gratis</h2>
+      <p class="muted">La anterior es una estimación de máquina. Esta la prepara un agente que va a tu casa, la ve y mira lo que se ha cerrado de verdad en tu calle. En 48 horas y sin compromiso.</p>
       <form class="form" data-demo="Solicitud recibida. Un agente de tu zona te contactará para preparar la valoración.">
         <div class="row"><div><label>Ciudad</label><select id="v-ciudad"><option>A Coruña</option><option>Ferrol</option><option>Narón</option><option>Santiago de Compostela</option><option>Pontedeume</option><option>Vigo</option><option>Pontevedra</option><option>Lugo</option><option>Viveiro</option><option>Ourense</option><option>Oviedo</option><option>Gijón</option><option>Santander</option><option>Bilbao</option><option>Madrid</option><option>Barcelona</option><option>Valencia</option><option>Alicante</option><option>Málaga</option><option>Marbella</option><option>Sevilla</option><option>Zaragoza</option><option>Valladolid</option><option>Palma</option></select></div><div><label>Tipo</label><select><option>Piso</option><option>Casa / chalet</option><option>Ático</option><option>Local</option><option>Terreno</option><option>Otro</option></select></div></div>
         <div><label>Dirección (calle y número)</label><input required></div>
@@ -48,6 +60,7 @@
         <label class="check"><input type="checkbox" required> Acepto la política de privacidad</label>
         <button class="btn block">Quiero mi valoración</button>
       </form>
+    </div>
     </div>
     <div>
       <div class="eyebrow">Agentes con más operaciones</div><h2 style="margin-bottom:18px">Ellos venden cada semana</h2>

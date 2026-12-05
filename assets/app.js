@@ -650,13 +650,55 @@
     };
   };
 
+
+  // ---------- VALORACIÓN INSTANTÁNEA (vender.html) ----------
+  function tasador() {
+    if (!$('#tasa-form')) return;
+    var P = null;
+    fetch('/feed/precios.json').then(function (r) { return r.json(); }).then(function (d) {
+      P = d.ciudades;
+      var cds = Object.keys(P).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+      $('#t-ciudad').innerHTML = cds.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+      if (cds.indexOf('Ferrol') >= 0) $('#t-ciudad').value = 'Ferrol';
+      zonas(); calcula();
+    }).catch(function () {
+      $('#t-out').hidden = false;
+      $('#t-out').innerHTML = '<p class="muted">Ahora mismo no podemos calcularlo. Pide la valoración del agente, que es la buena.</p>';
+    });
+
+    function zonas() {
+      var c = P[$('#t-ciudad').value] || { barrios: {} };
+      var zs = Object.keys(c.barrios).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+      $('#t-zona').innerHTML = '<option value="">Toda la ciudad</option>' + zs.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('');
+    }
+    function calcula() {
+      var c = P[$('#t-ciudad').value]; if (!c) return;
+      var z = $('#t-zona').value;
+      var base = (z && c.barrios[z]) ? c.barrios[z] : c.m2;
+      var m2 = Math.max(20, Math.min(1000, Number($('#t-m2').value) || 90));
+      var f = Number($('#t-estado').value) * Number($('#t-ascensor').value) * Number($('#t-exterior').value);
+      var centro = base * m2 * f;
+      var min = Math.round(centro * 0.9 / 1000) * 1000, max = Math.round(centro * 1.1 / 1000) * 1000;
+      $('#t-out').hidden = false;
+      $('#t-out').innerHTML =
+        '<div class="horquilla"><span>' + eur(min) + '</span><i>a</i><span>' + eur(max) + '</span></div>' +
+        '<p class="small muted">Sale de ' + base.toLocaleString('es-ES') + ' €/m² ' + (z ? 'en ' + esc(z) : 'en ' + esc($('#t-ciudad').value)) +
+        ', los ' + m2 + ' m² que has puesto y el estado que has elegido.</p>' +
+        '<p class="small" style="margin:10px 0 0"><b>Esto no es una valoración.</b> Es una cuenta con el precio al que se publica en la zona; no ha visto tu casa, ni la planta, ni las vistas, ni lo que se ha cerrado de verdad en tu calle. Para eso está la de abajo, que la hace una persona y también es gratis.</p>' +
+        '<a class="btn" style="margin-top:16px" href="#v-ciudad">Quiero la valoración del agente</a>';
+    }
+    $('#tasa-form').addEventListener('input', calcula);
+    $('#t-ciudad').addEventListener('change', function () { zonas(); calcula(); });
+    $('#tasa-form').addEventListener('submit', function (e) { e.preventDefault(); });
+  }
+
   // ---------- arranque ----------
   function boot() {
     var page = document.body.dataset.page;
     var bg = $('.burger'); if (bg) bg.onclick = function () { $('header.site').classList.toggle('open'); };
     if (pages[page]) pages[page]();
     buscadorCaja();
-    paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps();
+    paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps(); tasador();
     var sh = $('[data-share]'); if (sh) sh.onclick = function () { if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(function () {}); else { if (navigator.clipboard) navigator.clipboard.writeText(location.href); toast('Enlace copiado'); } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

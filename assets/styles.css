@@ -511,3 +511,14 @@ section.block.dark { background: var(--ink); }
 
 .btn.wa { background: #25D366; color: #0b1220; font-weight: 700; }
 .btn.wa:hover { background: #1ebe5a; }
+
+
+/* --- Valoración instantánea --- */
+.tasa-out { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.horquilla { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.horquilla span { font-size: clamp(26px, 3.4vw, 36px); font-weight: 600; letter-spacing: -.03em; }
+.horquilla i { font-style: normal; color: var(--muted); font-size: 15px; }
+
+/* --- Historial del anuncio --- */
+.historial { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.historial .baja { color: var(--ok); font-weight: 600; }
