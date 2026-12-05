@@ -603,7 +603,7 @@ function buildRoot() {
     if (f === 'index.html') {
       const dest = disp.filter(p => p.exclusiva && p.op === 'venta' && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);
       const top = D.agentes.slice().sort((a, b) => b.ventas12m - a.ventas12m).slice(0, 4);
-      const cities = [['Madrid', '1545324418-cc1a3fa10c00'], ['A Coruña', '1600596542815-ffad4c1539a9'], ['Barcelona', '1460317442991-0ec209397118'], ['Málaga', '1613490493576-7fde63acd811'], ['Ferrol', '1570129477492-45c003edd2be'], ['Valencia', '1574362848149-11496d93a7c7'], ['Vigo', '1564013799919-ab600027ffc6'], ['Narón', '1600563438938-a9a27216b4f5']];
+      const cities = [['Madrid', '1660361339436-ddd4b85372da'], ['A Coruña', '1698106828998-787ee1cc115c'], ['Barcelona', '1690102067984-03037545d785'], ['Málaga', '1711453414798-e8d60c8731a9'], ['Ferrol', '1695564579540-82ea788878d4'], ['Valencia', '1711452183732-1899e63cf0b3'], ['Vigo', '1595081612273-85a95c19f34e'], ['Narón', '1595081611958-6a3b35524cc9']];
       const cityHTML = cities.filter(c => countCiudad(CATS[0], 'venta', c[0])).map(c => `<a class="city" href="${urlCiudad(CATS[0], 'venta', c[0])}"><img loading="lazy" decoding="async" src="${img(c[1], 480)}" width="480" height="360" alt="Pisos en venta en ${esc(c[0])}"><div><b>Pisos en venta en ${c[0]}</b><span>${countCiudad(CATS[0], 'venta', c[0])} pisos · ${D.agentes.filter(a => a.ciudad === c[0]).length} agentes</span></div></a>`).join('');
       h = h.replace(/<!--destacados-->[\s\S]*?<!--\/destacados-->/, '<!--destacados-->' + dest.map(pcard).join('') + '<!--/destacados-->');
       h = h.replace(/<!--topagentes-->[\s\S]*?<!--\/topagentes-->/, '<!--topagentes-->' + top.map(acard).join('') + '<!--/topagentes-->');
