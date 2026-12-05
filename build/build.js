@@ -107,7 +107,7 @@ function footer() {
     '<div class="cols seo-cols"><div><h4>Pisos en venta</h4>' + top(P, 'venta') + '</div><div><h4>Pisos en alquiler</h4>' + top(P, 'alquiler') + '</div><div><h4>Casas en venta</h4>' + top(C, 'venta') + '</div>' +
     '<div><h4>Inmobiliarias</h4>' + D.delegaciones.slice(0, 8).map(d => `<a href="${cityUrl(d.ciudad)}">Inmobiliaria en ${esc(d.ciudad)}</a>`).join('') + '<a href="/inmobiliaria/">Todas las oficinas →</a></div></div>' +
     '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda</span></a><p style="margin-top:14px;max-width:320px">Donde empieza tu casa. Compramos, vendemos y alquilamos vivienda en toda España, con delegaciones propias y la misma forma de trabajar en todas ellas.</p></div>' +
-    '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/alertas.html">Crear una alerta</a></div>' +
+    '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/precio-vivienda/">Precio de la vivienda</a><a href="/alertas.html">Crear una alerta</a></div>' +
     '<div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a></div>' +
     '<div><h4>Alboreda</h4><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
     '<div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · Praza das Atochas 10, 15001 A Coruña</span><span>Aviso legal · Privacidad · Cookies</span></div></div></footer>';
@@ -400,9 +400,11 @@ function buildFichas() {
     if (p.op === 'venta' && p.tipo !== 'Garaje') facts.push([eur(p.precio / p.m2), '€/m²']);
     if (p.anio) facts.push([p.anio, 'Año construcción']);
     facts = facts.slice(0, 4);
-    const extras = [['ascensor', 'Ascensor'], ['garaje', 'Plaza de garaje'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['calefaccion', 'Calefacción'], ['armarios', 'Armarios empotrados'], ['amueblado', 'Amueblado'], ['vistasMar', 'Vistas al mar'], ['visitaVirtual', 'Visita virtual 3D']].filter(x => p[x[0]]).map(x => x[1]);
+    const extras = [['ascensor', 'Ascensor'], ['garaje', 'Plaza de garaje'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['calefaccion', 'Calefacción'], ['armarios', 'Armarios empotrados'], ['amueblado', 'Amueblado'], ['exterior', 'Exterior'], ['ultimaPlanta', 'Última planta'], ['mascotas', 'Admite mascotas'], ['vistasMar', 'Vistas al mar'], ['visitaVirtual', 'Visita virtual 3D']].filter(x => p[x[0]]).map(x => x[1]);
     const basicos = ['Tipo: ' + p.tipo, 'Estado: ' + p.estado.replace('Disponible', '') , 'Referencia: ' + p.ref].filter(x => !/: $/.test(x));
     if (p.estado === 'Disponible') basicos.splice(1, 0, 'Conservación: ' + (p.estadoConservacion || '—'));
+    if (p.orientacion && p.orientacion !== '—') basicos.push('Orientación: ' + p.orientacion);
+    if (p.anio) basicos.push('Año de construcción: ' + p.anio);
     const energia = p.energia === '—' ? '<p class="muted">No aplica para este tipo de inmueble.</p>' : p.energia === 'En trámite' ? '<p class="muted">Certificado energético en trámite.</p>' :
       '<div class="energy">' + E.map((l, i) => `<span class="${l === p.energia ? 'on' : ''}" style="background:${EC[i]}">${l}</span>`).join('') + `</div><p class="small muted" style="margin-top:10px">Calificación de consumo de energía: ${p.energia}</p>`;
     const sim = (() => {
@@ -431,7 +433,7 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
 <aside id="contacto"><div class="sticky"><div class="contact-card">
 <div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>
 <form class="form" data-demo="Mensaje enviado a ${esc(a.nombre)}. Te responderá en breve."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
-<div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${a.tel.replace(/ /g, '')}">📞 Llamar</a><span class="btn ghost sm">💬 WhatsApp</span></div>
+<div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${a.tel.replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
 <p class="small muted" style="margin:14px 0 0">Ref. ${p.ref} · Actualizado el ${new Date(p.fecha).toLocaleDateString('es-ES')}</p></div>
 <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn ghost sm" style="flex:1" data-share>Compartir</button></div></div></aside></div>
 <section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(pcard).join('')}</div></section>
@@ -538,7 +540,7 @@ ${contacto(d)}</div>
     const faq = [
       [`¿Qué inmobiliaria hay en ${c.ciudad}?`, `<a href="${ofiUrl(d)}">${esc(delMarca(d))}</a>, con ${ags.length} agentes que trabajan en ${esc(listaY(d.ciudades))}. Teléfono <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a>; atendemos con cita previa.`],
       [`¿Cuánto cobra una inmobiliaria en ${c.ciudad}?`, 'Los honorarios de los agentes Alboreda suelen estar entre el 3 % y el 5 % del precio de venta, y una mensualidad en los alquileres. Antes de empezar te los damos por escrito en el encargo.'],
-      [`¿Cuánto vale mi casa en ${c.ciudad}?`, `Un agente de la zona te prepara una <a href="/vender.html#valoracion">valoración gratuita</a> en 48 horas con comparables reales de ${esc(c.ciudad)}.`],
+      [`¿Cuánto vale mi casa en ${c.ciudad}?`, `Un agente de la zona te prepara una <a href="/vender.html#valoracion">valoración gratuita</a> en 48 horas con comparables reales de ${esc(c.ciudad)}. Para orientarte, mira antes <a href="/precio-vivienda/${slug(c.ciudad)}/">el precio del metro cuadrado en ${esc(c.ciudad)}</a>.`],
       [`¿Qué agentes trabajan en ${c.ciudad}?`, ags.slice(0, 4).map(a => `<a href="${a.url}">${esc(a.nombre + ' ' + a.apellidos)}</a>`).join(', ') + ` y el resto del equipo de ${esc(delMarca(d))}.`]
     ];
     const cr = [['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/'], [delMarca(d), ofiUrl(d)], [c.ciudad, pth]];
@@ -585,6 +587,73 @@ const ROOT_PAGES = {
   'favoritos.html': { canonical: false, idx: false, nav: '' },
   '404.html': { canonical: false, idx: false, nav: '' }
 };
+
+// ---------------- precios por zona ----------------
+// Lo que cuesta el metro cuadrado en cada ciudad y barrio, calculado con la
+// cartera propia. Es oferta, no operaciones cerradas: así se dice en la página.
+function mediana(a) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); }
+function eurM2(list) { return mediana(list.filter(p => p.m2 > 0).map(p => Math.round(p.precio / p.m2))); }
+
+function buildPrecios() {
+  const ciudades = D.ciudades.filter(c => disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta').length >= 4);
+  const fila = c => {
+    const v = disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta' && ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado'].includes(p.tipo));
+    return { c, v, m2: eurM2(v) };
+  };
+  const filas = ciudades.map(fila).filter(f => f.m2).sort((a, b) => b.m2 - a.m2);
+
+  // --- hub ---
+  const tablaHub = `<div style="overflow-x:auto"><table class="cmp"><thead><tr><th>Ciudad</th><th>Precio medio</th><th>€/m²</th><th>Inmuebles</th></tr></thead><tbody>` +
+    filas.map(f => `<tr><td><a class="lnk" href="/precio-vivienda/${slug(f.c.ciudad)}/">${esc(f.c.ciudad)}</a></td><td>${eur(mediana(f.v.map(p => p.precio)))}</td><td><b>${num(f.m2)} €/m²</b></td><td>${f.v.length}</td></tr>`).join('') +
+    `</tbody></table></div>`;
+  const bodyHub = `<div class="wrap" style="padding:36px 22px 60px">
+${crumbsHTML([['Inicio', '/'], ['Precio de la vivienda', null]])}
+<div class="sec-head"><div><h1>Precio de la vivienda por ciudad</h1><p>Lo que cuesta el metro cuadrado en las ${filas.length} ciudades donde trabajamos, calculado con los inmuebles que tenemos en cartera. Se actualiza en cada publicación de la web.</p></div></div>
+${tablaHub}
+<p class="small muted" style="margin-top:18px">Estos precios son los de los inmuebles a la venta, no los de las operaciones cerradas: el precio final suele quedar por debajo. Si quieres saber cuánto vale tu casa de verdad, <a class="lnk" href="/vender.html#valoracion">pide una valoración gratuita</a>.</p>
+</div>`;
+  write('/precio-vivienda/', page({ path: '/precio-vivienda/', title: 'Precio de la vivienda por ciudad | Alboreda', desc: `Precio medio del metro cuadrado en ${filas.length} ciudades de España. Datos de la cartera de Alboreda, actualizados.`, robots: robots(true), body: bodyHub, nav: '', pageType: 'static' }));
+  sitemap.paginas.push({ loc: '/precio-vivienda/', lastmod: HOY, prio: '0.7' });
+
+  // --- una por ciudad ---
+  filas.forEach(f => {
+    const c = f.c, u = `/precio-vivienda/${slug(c.ciudad)}/`;
+    const alq = disp.filter(p => p.ciudad === c.ciudad && p.op === 'alquiler' && p.m2 > 0);
+    const zonas = [...new Set(f.v.map(p => p.zona))].map(z => {
+      const l = f.v.filter(p => p.zona === z);
+      return { z, n: l.length, m2: eurM2(l), med: mediana(l.map(p => p.precio)) };
+    }).filter(x => x.n >= CFG.minimoBarrio && x.m2).sort((a, b) => b.m2 - a.m2);
+
+    const tabla = zonas.length ? `<div style="overflow-x:auto"><table class="cmp"><thead><tr><th>Barrio</th><th>€/m²</th><th>Precio medio</th><th>En venta</th></tr></thead><tbody>` +
+      zonas.map(x => `<tr><td>${esc(x.z)}</td><td><b>${num(x.m2)} €/m²</b></td><td>${eur(x.med)}</td><td>${x.n}</td></tr>`).join('') + `</tbody></table></div>` :
+      '<p class="muted">Todavía no tenemos inmuebles suficientes en cada barrio para dar un precio por zona fiable.</p>';
+
+    const caro = zonas[0], barato = zonas[zonas.length - 1];
+    const comparacion = zonas.length > 1 ? `<p>En ${esc(c.ciudad)}, el barrio más caro es <b>${esc(caro.z)}</b>, con ${num(caro.m2)} €/m², y el más asequible <b>${esc(barato.z)}</b>, con ${num(barato.m2)} €/m². La diferencia entre uno y otro es de ${Math.round((caro.m2 / barato.m2 - 1) * 100)} %: un piso de 90 m² cuesta ${eur(Math.round((caro.m2 - barato.m2) * 90))} más en ${esc(caro.z)} que en ${esc(barato.z)}.</p>` : '';
+
+    const faq = [
+      [`¿Cuánto cuesta el metro cuadrado en ${c.ciudad}?`, `Ahora mismo, la mediana de nuestra cartera en ${esc(c.ciudad)} está en <b>${num(f.m2)} €/m²</b> en venta${alq.length >= 3 ? `, y el alquiler en ${num(eurM2(alq))} € por metro cuadrado al mes` : ''}.`],
+      [`¿Este precio es el que se paga al final?`, `No. Es el precio al que se publican los inmuebles. En una operación normal, el precio de cierre queda algo por debajo, y cuánto depende de la zona y del tiempo que lleve el inmueble publicado.`],
+      [`¿Cómo sé lo que vale mi casa en ${c.ciudad}?`, `Un precio por metro cuadrado sirve para orientarse, pero no para poner precio a una vivienda concreta: el estado, la planta, la orientación y la luz cambian mucho el resultado. <a href="/vender.html#valoracion">Pide una valoración gratuita</a> y un agente de la zona la prepara en 48 horas.`]
+    ];
+
+    const body = `<div class="wrap" style="padding:36px 22px 60px">
+${crumbsHTML([['Inicio', '/'], ['Precio de la vivienda', '/precio-vivienda/'], [c.ciudad, null]])}
+<div class="sec-head"><div><h1>Precio de la vivienda en ${esc(c.ciudad)}</h1><p>Qué cuesta el metro cuadrado en ${esc(c.ciudad)} y en cada uno de sus barrios, con los ${f.v.length} inmuebles que tenemos ahora mismo a la venta en la ciudad.</p></div></div>
+<div class="hero-stats" style="margin:0 0 26px;gap:34px"><div><b>${num(f.m2)} €/m²</b><span>en venta</span></div><div><b>${eur(mediana(f.v.map(p => p.precio)))}</b><span>precio medio</span></div>${alq.length >= 3 ? `<div><b>${num(eurM2(alq))} €/m²</b><span>en alquiler, al mes</span></div>` : ''}</div>
+<section class="panel"><h2>Por barrios</h2>${tabla}${comparacion}</section>
+<section class="panel"><h2>Qué hay a la venta en ${esc(c.ciudad)}</h2><p>Puedes ver toda la oferta en <a class="lnk" href="${urlCiudad(CATS[0], 'venta', c.ciudad) || '/pisos-en-venta/'}">pisos en venta en ${esc(c.ciudad)}</a> y en <a class="lnk" href="${urlCiudad(CATS[1], 'venta', c.ciudad) || '/casas-en-venta/'}">casas en venta en ${esc(c.ciudad)}</a>.</p></section>
+<section class="panel"><h2>Preguntas frecuentes</h2>${faqHTML(faq)}</section>
+<p class="small muted">Datos calculados con la cartera de Alboreda el ${new Date().toLocaleDateString('es-ES')}. Son precios de oferta, no de operaciones cerradas.</p>
+</div>`;
+    const ld = [ORG, crumbsLD([['Inicio', '/'], ['Precio de la vivienda', '/precio-vivienda/'], [c.ciudad, u]])];
+    const f2 = faqLD(faq); if (f2) ld.push(f2);
+    write(u, page({ path: u, title: `Precio de la vivienda en ${c.ciudad}: ${num(f.m2)} €/m² | Alboreda`, desc: `El metro cuadrado en ${c.ciudad} está en ${num(f.m2)} € en venta. Precio por barrios y precio medio, con la cartera de Alboreda.`, robots: robots(true), body, ld, nav: '', pageType: 'static' }));
+    sitemap.paginas.push({ loc: u, lastmod: HOY, prio: '0.6' });
+  });
+  return filas;
+}
+
 function buildRoot() {
   Object.keys(ROOT_PAGES).forEach(f => {
     const cfg = ROOT_PAGES[f], file = path.join(ROOT, f);
@@ -669,12 +738,13 @@ function buildFeed() {
 }
 
 // ---------------- ejecución ----------------
-const GEN_DIRS = CATS.flatMap(c => c.ops.map(o => `${c.key}-${OPS[o].slug}`)).concat(['inmueble', 'agentes', 'inmobiliaria']);
+const GEN_DIRS = CATS.flatMap(c => c.ops.map(o => `${c.key}-${OPS[o].slug}`)).concat(['inmueble', 'agentes', 'inmobiliaria', 'precio-vivienda']);
 GEN_DIRS.forEach(d => rmrf(path.join(ROOT, d)));
 buildLandings();
 buildFichas();
 buildAgentes();
 buildInmobiliarias();
+buildPrecios();
 buildRoot();
 buildSitemaps();
 buildFeed();

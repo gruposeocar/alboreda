@@ -205,9 +205,18 @@
   // ---------- BUSCADOR AVANZADO (noindex; canonical a la landing limpia) ----------
   pages.search = function () {
     if (!D) return;
-    var st = Object.assign({ op: 'venta', q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', orden: 'recientes', pag: '1', vista: 'lista', extras: '' }, qs());
-    var PER = 18, map, layer;
-    var EXTRAS = [['garaje', 'Garaje'], ['ascensor', 'Ascensor'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['trastero', 'Trastero'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['vistasMar', 'Vistas al mar'], ['exclusiva', 'Exclusiva Alboreda'], ['bajada', 'Han bajado de precio'], ['visitaVirtual', 'Visita virtual 3D']];
+    var st = Object.assign({ op: 'venta', q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: 'lista', extras: '' }, qs());
+    var PER = 18, map, layer, poly = null, capaPoly = null, dibujando = false;
+    var hoy = new Date();
+    function dentro(p, pts) {
+      var x = p.lng, y = p.lat, d = false;
+      for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        var xi = pts[i][1], yi = pts[i][0], xj = pts[j][1], yj = pts[j][0];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) d = !d;
+      }
+      return d;
+    }
+    var EXTRAS = [['garaje', 'Garaje'], ['ascensor', 'Ascensor'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['trastero', 'Trastero'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['vistasMar', 'Vistas al mar'], ['exterior', 'Exterior'], ['amueblado', 'Amueblado'], ['mascotas', 'Admite mascotas'], ['calefaccion', 'Calefacción'], ['exclusiva', 'Exclusiva Alboreda'], ['bajada', 'Han bajado de precio'], ['visitaVirtual', 'Visita virtual 3D']];
     var DISP = D.inmuebles.filter(function (p) { return p.estado === 'Disponible'; });
 
     var GRUPOS = [['pisos', 'Pisos, áticos y dúplex'], ['casas', 'Casas y chalets'], ['locales', 'Locales y oficinas'], ['terrenos', 'Terrenos'], ['garajes', 'Garajes']];
@@ -233,6 +242,7 @@
     function syncUI() {
       $$('#f-op button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.op); });
       $('#f-q').value = st.q; $('#f-tipo').value = st.tipo; $('#f-min').value = st.min; $('#f-max').value = st.max; $('#f-m2').value = st.m2; $('#f-m2max').value = st.m2max;
+      $('#f-cons').value = st.cons; $('#f-planta').value = st.planta; $('#f-energia').value = st.energia; $('#f-pub').value = st.pub;
       $$('#f-hab button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.hab); });
       $$('#f-banos button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.banos); });
       var ex = st.extras ? st.extras.split(',') : [];
@@ -257,6 +267,16 @@
         if (st.banos && p.banos < +st.banos) return false;
         if (st.m2 && p.m2 < +st.m2) return false;
         if (st.m2max && p.m2 > +st.m2max) return false;
+        if (st.cons && p.estadoConservacion !== st.cons) return false;
+        if (st.energia && (st.energia === 'ABC' ? 'ABC'.indexOf(p.energia) < 0 : p.energia !== st.energia)) return false;
+        if (st.planta) {
+          if (p.planta == null) return false;
+          if (st.planta === 'bajo' && p.planta !== 0) return false;
+          if (st.planta === 'ultima' && !p.ultimaPlanta) return false;
+          if (st.planta === 'media' && (p.planta === 0 || p.ultimaPlanta)) return false;
+        }
+        if (st.pub && (hoy - new Date(p.fecha)) / 86400000 > +st.pub) return false;
+        if (poly && !dentro(p, poly)) return false;
         for (var i = 0; i < ex.length; i++) if (!p[ex[i]]) return false;
         return true;
       });
@@ -277,6 +297,46 @@
       setCanonical();
     }
     function shortPrice(p) { if (p.op === 'alquiler') return eur(p.precio); return p.precio >= 1e6 ? (p.precio / 1e6).toFixed(1).replace('.', ',') + ' M€' : Math.round(p.precio / 1000) + ' mil €'; }
+    // ---- dibujar la zona a mano sobre el mapa ----
+    function controlesZona() {
+      var caja = document.createElement('div');
+      caja.className = 'zona-tools';
+      caja.innerHTML = '<button type="button" id="z-draw">✏️ Dibujar zona</button><button type="button" id="z-clear" hidden>Quitar zona</button><span id="z-help" hidden>Ve marcando puntos alrededor de la zona y pulsa «Cerrar zona».</span><button type="button" id="z-done" hidden>Cerrar zona</button>';
+      $('#map').appendChild(caja);
+      var pts = [], linea = null;
+      function pinta() {
+        if (linea) map.removeLayer(linea);
+        if (pts.length > 1) linea = L.polyline(pts, { color: '#2b4dff', weight: 2, dashArray: '5,5' }).addTo(map);
+      }
+      function salir() {
+        dibujando = false; pts = []; if (linea) { map.removeLayer(linea); linea = null; }
+        $('#map').classList.remove('dibujando');
+        $('#z-draw').hidden = false; $('#z-done').hidden = true; $('#z-help').hidden = true;
+        $('#z-clear').hidden = !poly;
+      }
+      $('#z-draw').onclick = function () {
+        dibujando = true; pts = [];
+        $('#map').classList.add('dibujando');
+        $('#z-draw').hidden = true; $('#z-done').hidden = false; $('#z-help').hidden = false;
+      };
+      $('#z-done').onclick = function () {
+        if (pts.length >= 3) {
+          poly = pts.slice();
+          if (capaPoly) map.removeLayer(capaPoly);
+          capaPoly = L.polygon(poly, { color: '#2b4dff', weight: 2, fillOpacity: .07 }).addTo(map);
+          salir(); st.pag = '1'; render();
+        } else { salir(); }
+      };
+      $('#z-clear').onclick = function () {
+        poly = null; if (capaPoly) { map.removeLayer(capaPoly); capaPoly = null; }
+        $('#z-clear').hidden = true; st.pag = '1'; render();
+      };
+      map.on('click', function (e) {
+        if (!dibujando) return;
+        pts.push([e.latlng.lat, e.latlng.lng]); pinta();
+      });
+    }
+
     function render() {
       pushState();
       var r = filtered();
@@ -285,7 +345,7 @@
       if (st.vista === 'mapa') {
         $('#results').style.display = 'none'; $('#pager').style.display = 'none'; $('#map').style.display = 'block';
         leafletReady(function () {
-          if (!map) { map = baseMap('map', [40.2, -3.7], 6); }
+          if (!map) { map = baseMap('map', [40.2, -3.7], 6); controlesZona(); }
           setTimeout(function () { map.invalidateSize(); }, 50);
           if (layer) map.removeLayer(layer);
           layer = L.featureGroup();
@@ -319,11 +379,12 @@
     $$('#vista button').forEach(function (b) { b.onclick = function () { set('vista', b.dataset.v); }; });
     var deb; $('#f-q').oninput = function () { clearTimeout(deb); var v = this.value; deb = setTimeout(function () { set('q', v.trim()); }, 250); };
     $('#f-tipo').onchange = function () { set('tipo', this.value); };
+    ['cons', 'planta', 'energia', 'pub'].forEach(function (k) { $('#f-' + k).onchange = function () { set(k, this.value); }; });
     ['min', 'max', 'm2', 'm2max'].forEach(function (k) { $('#f-' + k).onchange = function () { set(k, this.value); }; });
     $('#f-extras').onchange = function () { set('extras', $$('#f-extras input:checked').map(function (i) { return i.value; }).join(',')); };
     $('#orden').onchange = function () { set('orden', this.value); };
     $('#pager').onclick = function (e) { var b = e.target.closest('button[data-p]'); if (!b) return; set('pag', b.dataset.p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-    $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
+    $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
     $('#f-open').onclick = function () { $('.filters').classList.add('open'); };
     $('#f-close').onclick = function () { $('.filters').classList.remove('open'); };
     $('#f-alert').onclick = function () {

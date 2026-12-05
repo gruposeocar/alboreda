@@ -464,8 +464,10 @@ nav.main a:hover, nav.main a.on { color: var(--ink); background: #f3f1ec; }
 .landing-search form { grid-template-columns: 1.5fr 1.3fr .8fr .8fr auto; }
 .hero-stats { justify-content: center; margin-top: 26px; gap: 28px; font-size: 14.5px; }
 .hero-stats div { display: flex; gap: 6px; align-items: baseline; }
-.hero-stats b { display: inline; font-size: 14.5px; font-weight: 600; color: #fff; }
-.hero-stats span { color: #b9c2ce; font-size: 14.5px; }
+.hero-stats b { display: inline; font-size: 14.5px; font-weight: 600; }
+.hero .hero-stats b { color: #fff; }
+.hero-stats span { color: var(--muted); font-size: 14.5px; }
+.hero .hero-stats span { color: #b9c2ce; }
 @media (max-width: 900px) { .searchbox form, .landing-search form { grid-template-columns: 1fr 1fr; } .searchbox form button, .landing-search form button { grid-column: 1 / -1; } }
 
 /* --- Botón de alertas en la cabecera, con un pulso que llama la atención --- */
@@ -495,3 +497,17 @@ section.block.dark { background: var(--ink); }
 .alerta-box > div { flex: 999 1 420px; min-width: 0; }
 .alerta-box .btn { flex: 0 0 auto; background: var(--accent); }
 .alerta-box .btn:hover { background: var(--accent-2); }
+
+
+/* --- Dibujar la zona en el mapa --- */
+#map { position: relative; }
+.zona-tools { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 500; display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 6px 8px; box-shadow: 0 6px 20px rgba(11, 18, 32, .14); max-width: calc(100% - 24px); }
+.zona-tools button { border: 0; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; padding: 9px 16px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.zona-tools button#z-clear { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.zona-tools #z-help { font-size: 12.5px; color: var(--muted); padding: 0 4px; }
+#map.dibujando { cursor: crosshair; }
+#map.dibujando .leaflet-marker-icon { pointer-events: none; }
+@media (max-width: 700px) { .zona-tools #z-help { display: none; } }
+
+.btn.wa { background: #25D366; color: #0b1220; font-weight: 700; }
+.btn.wa:hover { background: #1ebe5a; }
