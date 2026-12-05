@@ -3,22 +3,23 @@
 @font-face { font-family: "Fraunces"; font-style: italic; font-weight: 100 900; font-display: swap; src: url("/fuentes/fraunces-opsz-italic.woff2") format("woff2"); }
 /* Alboreda — red de agentes inmobiliarios independientes */
 :root {
-  --navy: #0d1626;
-  --navy-2: #16233a;
-  --ink: #1b2433;
-  --muted: #5d6b80;
-  --line: #e3e7ee;
-  --bg: #f6f7f9;
+  --navy: #0b1220;
+  --navy-2: #16203a;
+  --ink: #0b1220;
+  --muted: #636c7e;
+  --line: #ebe8e2;
+  --bg: #fbfaf8;
   --card: #ffffff;
-  --accent: #f08a3c;      /* alba */
-  --accent-2: #e2622f;
-  --accent-soft: #fff1e6;
+  --accent: #2b4dff;      /* cobalto */
+  --accent-2: #1e3bd8;
+  --accent-soft: #eef1ff;
   --ok: #1f9d77;
   --blue: #2f6fdb;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(13, 22, 38, .06), 0 8px 24px rgba(13, 22, 38, .07);
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --serif: "Fraunces", Georgia, serif;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(11, 18, 32, .04);
+  /* La letra del sistema: San Francisco en iPhone y Mac, Inter en el resto. */
+  --font: -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --serif: var(--font);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -418,3 +419,60 @@ footer.site .seo-cols a { font-size: 13px; }
 .panel.alerta-wa .btn{flex:0 0 auto}
 #al-tipos,#al-zonas,#al-extras{display:flex;flex-wrap:wrap;gap:8px 16px;margin:4px 0 16px}
 #al-zonas{max-height:190px;overflow:auto}
+
+
+/* ============================================================
+   Rediseño minimalista · diciembre 2026
+   Logo tipográfico sin símbolo, letra del sistema (Apple),
+   cabecera clara, sin sombras y sin adornos de color.
+   ============================================================ */
+
+h1, h2, h3, h4 { letter-spacing: -.025em; }
+h1, h2 { font-weight: 600; }
+
+/* --- Logo: solo la palabra --- */
+.logo { gap: 0; font-size: 19px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
+.logo-mark { display: none; }
+.logo small { display: none; }
+
+/* --- Cabecera clara --- */
+.demo-bar { background: #14130f; color: #e8e4da; }
+header.site { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
+nav.main a { color: var(--muted); }
+nav.main a:hover, nav.main a.on { color: var(--ink); background: #f3f1ec; }
+.head-cta .link { color: var(--muted); }
+.head-cta .link:hover { color: var(--ink); }
+.burger { color: var(--ink); }
+
+/* --- Botones --- */
+.btn { border-radius: 99px; }
+.btn.sm { border-radius: 99px; }
+.btn.dark, .btn.sm.dark { background: var(--ink); }
+
+/* --- Portada: hero claro y centrado --- */
+.hero { background: var(--bg); color: var(--ink); }
+.hero::before, .hero::after { display: none; content: none; }
+.hero .wrap { padding-top: 92px; padding-bottom: 72px; text-align: center; }
+.hero .eyebrow { display: none; }
+.hero h1 { font-size: clamp(36px, 5.4vw, 64px); max-width: 840px; margin: 0 auto; letter-spacing: -.035em; }
+.hero h1 em { font-style: normal; color: inherit; }
+.hero p.lead { font-size: 19px; max-width: 620px; margin: 20px auto 0; color: var(--muted); }
+.searchbox { box-shadow: none; border: 1px solid var(--line); margin: 40px auto 0; text-align: left; border-radius: 14px; }
+.searchbox .tabs button.on { background: var(--ink); }
+.hero-stats { justify-content: center; margin-top: 24px; gap: 28px; font-size: 14.5px; }
+.hero-stats div { display: flex; gap: 6px; align-items: baseline; }
+.hero-stats b { display: inline; font-size: 14.5px; font-weight: 600; }
+.hero-stats span { color: var(--muted); font-size: 14.5px; }
+
+/* --- Secciones con más aire y sin cajas pesadas --- */
+section.block { padding: 88px 0; }
+.eyebrow { color: var(--muted); font-weight: 600; letter-spacing: .14em; }
+.pcard, .lcard, .acard, .step, .panel, table.cmp { box-shadow: none; border: 1px solid var(--line); }
+.pcard:hover, .lcard:hover { transform: none; box-shadow: var(--shadow); }
+.pcard .bd { padding: 16px 18px 18px; }
+.pcard .price, .lcard .price { letter-spacing: -.02em; }
+.city { box-shadow: none; }
+.tag { border-radius: 4px; }
+
+/* --- Banda oscura para propietarios --- */
+section.block.dark { background: var(--ink); }

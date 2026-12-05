@@ -90,13 +90,13 @@ const urlBarrio = (cat, op, ciudad, zona) => ZONAS.has(zkey(cat, op, ciudad, zon
 const countCiudad = (cat, op, ciudad) => (ZONAS.get(zkey(cat, op, ciudad)) || []).length;
 
 // ---------------- componentes HTML ----------------
-const LOGO = '<svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#d7a56b" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="42" height="42" stroke-width="2"/><path d="M14 35 24 13l10 22" stroke-width="2.6"/><path d="M8 28h32" stroke-width="2.6"/></g></svg>';
+const LOGO = '';
 function header(active) {
-  const links = [['/pisos-en-venta/', 'Comprar', 'comprar'], ['/pisos-en-alquiler/', 'Alquilar', 'alquilar'], ['/agentes/', 'Agentes', 'agentes'], ['/vender.html', 'Vender', 'vender'], ['/inmobiliaria/', 'Delegaciones', 'inmobiliarias'], ['/unete.html', 'Trabaja con nosotros', 'unete']];
+  const links = [['/pisos-en-venta/', 'Comprar', 'comprar'], ['/pisos-en-alquiler/', 'Alquilar', 'alquilar'], ['/vender.html', 'Vender', 'vender'], ['/inmobiliaria/', 'Delegaciones', 'inmobiliarias']];
   return '<div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div>' +
-    '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda<small>Inmobiliaria</small></span></a>' +
+    '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda</span></a>' +
     '<nav class="main" aria-label="Principal">' + links.map(l => `<a href="${l[0]}"${l[2] === active ? ' class="on" aria-current="page"' : ''}>${l[1]}</a>`).join('') + '</nav>' +
-    '<div class="head-cta"><a class="link" href="/favoritos.html">♡ Favoritos</a><a class="link" href="/crm/" rel="nofollow">Acceso agentes</a><a class="btn sm" href="/vender.html">Valora tu casa</a></div>' +
+    '<div class="head-cta"><a class="link" href="/favoritos.html">♡ Favoritos</a><a class="btn sm" href="/vender.html">Valora tu casa</a></div>' +
     '<button class="burger" aria-label="Menú">☰</button></div></header>';
 }
 function footer() {
@@ -106,7 +106,7 @@ function footer() {
   return '<footer class="site"><div class="wrap">' +
     '<div class="cols seo-cols"><div><h4>Pisos en venta</h4>' + top(P, 'venta') + '</div><div><h4>Pisos en alquiler</h4>' + top(P, 'alquiler') + '</div><div><h4>Casas en venta</h4>' + top(C, 'venta') + '</div>' +
     '<div><h4>Inmobiliarias</h4>' + D.delegaciones.slice(0, 8).map(d => `<a href="${cityUrl(d.ciudad)}">Inmobiliaria en ${esc(d.ciudad)}</a>`).join('') + '<a href="/inmobiliaria/">Todas las oficinas →</a></div></div>' +
-    '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda<small>Inmobiliaria</small></span></a><p style="margin-top:14px;max-width:320px">Inmobiliaria con delegaciones en toda España. Profesionales con nombre y apellidos, una sola forma de trabajar y la misma garantía en toda nuestra red.</p></div>' +
+    '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda</span></a><p style="margin-top:14px;max-width:320px">Donde empieza tu casa. Compramos, vendemos y alquilamos vivienda en toda España, con delegaciones propias y la misma forma de trabajar en todas ellas.</p></div>' +
     '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/alertas.html">Alertas por WhatsApp</a></div>' +
     '<div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a><a href="/crm/" rel="nofollow">Acceso agentes (CRM)</a></div>' +
     '<div><h4>Alboreda</h4><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
@@ -125,9 +125,6 @@ function feats(p) {
 function badges(p) {
   const b = [];
   if (p.exclusiva) b.push('<span class="tag dark">Exclusiva</span>');
-  if (p.bajada) b.push('<span class="tag green">Ha bajado</span>');
-  if (p.visitaVirtual) b.push('<span class="tag blue">Visita 3D</span>');
-  if (p.fecha >= '2026-11-25') b.push('<span class="tag">Nuevo</span>');
   return b.join('');
 }
 const precioTxt = p => eur(p.precio) + (p.op === 'alquiler' ? '<small>/mes</small>' : '');
@@ -135,7 +132,7 @@ const altTxt = (p, i) => `${p.tipo} ${OPS[p.op].txt} en ${p.zona}, ${p.ciudad}${
 const favBtn = p => `<button class="fav" data-ref="${p.ref}" aria-label="Guardar en favoritos">♡</button>`;
 function pcard(p) {
   const d = DEL[AG[p.agente].delegacion];
-  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph"><img loading="lazy" decoding="async" src="${img(p.fotos[0], 480)}" srcset="${srcset(p.fotos[0])}" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="${esc(altTxt(p))}"><div class="badges">${badges(p)}</div><span class="tag dark count">📷 ${p.fotos.length}</span></a>` +
+  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph"><img loading="lazy" decoding="async" src="${img(p.fotos[0], 480)}" srcset="${srcset(p.fotos[0])}" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="${esc(altTxt(p))}"><div class="badges">${badges(p)}</div></a>` +
     `<div class="bd"><div class="price">${precioTxt(p)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(p.titulo)}</a></h3><div class="feats">${feats(p)}</div>` +
     `<div class="agent-mini"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div></div></article>`;
 }
@@ -601,14 +598,13 @@ function buildRoot() {
     if (!cfg.stub) h = h.replace(/<meta name="robots" content="[^"]*">/, `<meta name="robots" content="${robots(cfg.idx)}">`);
     if (!cfg.stub) h = h.replace(/<link rel="canonical"[^>]*>\n?/, '');
     if (cfg.canonical && !cfg.stub) h = h.replace(/(<meta name="robots"[^>]*>)/, `$1\n<link rel="canonical" href="${SITE}${cfg.canonical}">`);
-    if (!/inter-var-latin\.woff2" as="font"/.test(h)) h = h.replace('<link rel="stylesheet" href="assets/styles.css">', '<link rel="preload" href="/fuentes/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="assets/styles.css">');
     if (f === 'unete.html') h = h.replace(/<select id="j-del">[\s\S]*?<\/select>/, '<select id="j-del">' + D.delegaciones.map(d => '<option>' + esc(delNombre(d)) + '</option>').join('') + '<option>Otra zona (abrir nueva delegación)</option></select>');
     if (f === 'vender.html') {
       h = h.replace(/<select id="v-ciudad">[\s\S]*?<\/select>/, '<select id="v-ciudad">' + D.ciudades.map(c => '<option>' + esc(c.ciudad) + '</option>').join('') + '</select>');
       h = h.replace(/<div class="grid" id="v-agentes">[\s\S]*?<\/div><!--\/vag-->|<div class="grid" id="v-agentes"><\/div>/, '<div class="grid" id="v-agentes">' + D.agentes.slice().sort((a, b) => b.ventas12m - a.ventas12m).slice(0, 3).map(acard).join('') + '</div><!--/vag-->');
     }
     if (f === 'index.html') {
-      const dest = disp.filter(p => p.exclusiva && p.op === 'venta' && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 8);
+      const dest = disp.filter(p => p.exclusiva && p.op === 'venta' && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);
       const top = D.agentes.slice().sort((a, b) => (b.valoracion * 10 + b.ventas12m) - (a.valoracion * 10 + a.ventas12m)).slice(0, 4);
       const cities = [['Madrid', '1545324418-cc1a3fa10c00'], ['A Coruña', '1600596542815-ffad4c1539a9'], ['Barcelona', '1460317442991-0ec209397118'], ['Málaga', '1613490493576-7fde63acd811'], ['Ferrol', '1570129477492-45c003edd2be'], ['Valencia', '1574362848149-11496d93a7c7'], ['Vigo', '1564013799919-ab600027ffc6'], ['Narón', '1600563438938-a9a27216b4f5']];
       const cityHTML = cities.filter(c => countCiudad(CATS[0], 'venta', c[0])).map(c => `<a class="city" href="${urlCiudad(CATS[0], 'venta', c[0])}"><img loading="lazy" decoding="async" src="${img(c[1], 480)}" width="480" height="360" alt="Pisos en venta en ${esc(c[0])}"><div><b>Pisos en venta en ${c[0]}</b><span>${countCiudad(CATS[0], 'venta', c[0])} pisos · ${D.agentes.filter(a => a.ciudad === c[0]).length} agentes</span></div></a>`).join('');
