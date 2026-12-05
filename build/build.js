@@ -174,10 +174,10 @@ function page(o) {
 <meta name="robots" content="${o.robots}">
 ${o.canonical === false ? '' : `<link rel="canonical" href="${SITE}${o.canonical || o.path}">`}
 ${o.prev ? `<link rel="prev" href="${SITE}${o.prev}">` : ''}${o.next ? `<link rel="next" href="${SITE}${o.next}">` : ''}
-<meta name="theme-color" content="#0d1626">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/marca/favicon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/marca/favicon-32.png?v=2" sizes="32x32">
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:type" content="${o.ogType || 'website'}">
 <meta property="og:site_name" content="Alboreda">
@@ -303,12 +303,13 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
 
   // aviso por WhatsApp con los filtros de esta página ya puestos
   const alertaBox = (() => {
-    if (level === 'hub' || level === 'prov') return '';
-    const par = ['op=' + encodeURIComponent(op), 'tipo=' + encodeURIComponent(cat.tipos[0]), 'ciudad=' + encodeURIComponent(c.ciudad)]
+    const par = ['op=' + encodeURIComponent(op), 'tipo=' + encodeURIComponent(cat.tipos[0])]
+      .concat(c ? ['ciudad=' + encodeURIComponent(c.ciudad)] : [])
       .concat(level === 'barrio' && zona ? ['zona=' + encodeURIComponent(zona)] : []);
-    return `<section class="panel alerta-wa"><div><h2 style="margin:0 0 6px">¿No encuentras lo que buscas en ${esc(lugarCorto)}?</h2>` +
-      `<p class="muted" style="margin:0">Te avisamos por WhatsApp en cuanto entre ${esc(cat.sing === 'piso' ? 'un piso' : 'un ' + cat.sing)} ${OPS[op].txt} en ${esc(lugarCorto)} que encaje contigo, normalmente antes de que salga en los portales.</p></div>` +
-      `<a class="btn" href="/alertas.html?${par.join('&amp;')}">Avisadme por WhatsApp</a></section>`;
+    const donde = level === 'hub' ? 'en toda España' : 'en ' + esc(lugarCorto);
+    return `<section class="alerta-box"><div><h2>¿No has encontrado lo que buscas?</h2>` +
+      `<p>Dinos qué buscas y te avisamos en cuanto entre. Te lo mandamos por WhatsApp o por email, normalmente antes de que salga en los portales, y puedes guardar varias búsquedas a la vez.</p></div>` +
+      `<a class="btn" href="/alertas.html?${par.join('&amp;')}">Avisadme cuando entre ${esc(cat.sing === 'piso' ? 'un piso' : 'un ' + cat.sing)} ${OPS[op].txt} ${donde}</a></section>`;
   })();
 
   // relacionados
@@ -346,7 +347,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
 ${buscadorHTML(cat, op, c, level)}
 ${tiposNav}
 <div class="land-grid"><main>${listHTML}${pager}</main><div class="land-side">${delBox}</div></div>
-${pg === 1 ? contenido : ''}${pg === 1 ? alertaBox : ''}${pg === 1 ? barriosNav : ''}${rel}</div>`;
+${pg === 1 ? contenido : ''}${alertaBox}${pg === 1 ? barriosNav : ''}${rel}</div>`;
     const ld = [crumbsLD(crumbs), slice.length ? { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: S.n, itemListElement: slice.map((p, i) => ({ '@type': 'ListItem', position: (pg - 1) * CFG.porPagina + i + 1, url: SITE + p.url, name: p.titulo })) } : null, pg === 1 ? faqLD(faq) : null];
     const title = `${h1}${pg > 1 ? ' · Página ' + pg : ''}${S.n ? ` · ${S.n} ${plural(S.n, 'anuncio', 'anuncios')} desde ${eur(S.min)}` : ''} | Alboreda`;
     const desc = S.n ? `${S.n} ${cat.pl} ${OPS[op].txt} en ${lugarCorto} con Alboreda Inmobiliaria. Precio medio ${eur(S.medio)}${op === 'alquiler' ? '/mes' : ''}, ${ppmTxt(S.ppm, op)}. Fotos, características y visita con tu agente.` : `${h1}: deja tu búsqueda a los agentes Alboreda de la zona y te avisarán de los nuevos inmuebles.`;

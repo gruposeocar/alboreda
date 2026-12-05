@@ -1,12 +1,12 @@
 {
-  "name": "Alboreda · Red de agentes inmobiliarios",
+  "name": "Alboreda Inmobiliaria",
   "short_name": "Alboreda",
-  "description": "Red nacional de agentes inmobiliarios independientes.",
+  "description": "Donde empieza tu casa. Pisos y casas en venta y alquiler en toda España.",
   "lang": "es",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#0d1626",
-  "theme_color": "#0d1626",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
   "icons": [
     { "src": "marca/favicon-256.png", "sizes": "256x256", "type": "image/png" },
     { "src": "marca/favicon-512.png", "sizes": "512x512", "type": "image/png" },

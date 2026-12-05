@@ -485,3 +485,12 @@ section.block { padding: 88px 0; }
 
 /* --- Banda oscura para propietarios --- */
 section.block.dark { background: var(--ink); }
+
+
+/* --- Bloque de alertas al final de cada listado --- */
+.alerta-box { background: var(--ink); color: #fff; border-radius: 14px; padding: 34px 36px; margin: 34px 0; display: flex; gap: 28px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.alerta-box h2 { margin: 0 0 8px; font-size: clamp(22px, 2.4vw, 30px); color: #fff; }
+.alerta-box p { margin: 0; color: #c3cad6; max-width: 520px; font-size: 15.5px; }
+.alerta-box > div { flex: 999 1 420px; min-width: 0; }
+.alerta-box .btn { flex: 0 0 auto; background: var(--accent); }
+.alerta-box .btn:hover { background: var(--accent-2); }

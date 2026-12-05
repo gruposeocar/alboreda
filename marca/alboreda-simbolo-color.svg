@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Alboreda">
-  <title>Alboreda</title>
-  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="3" width="42" height="42" stroke-width="1.4"/>
-    <path d="M14 35 24 13l10 22" stroke-width="1.8"/>
-    <path d="M8 28h32" stroke-width="1.8"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Alboreda"><title>Alboreda</title><rect width="48" height="48" fill="#0b1220"/><path transform="translate(10.90 37.44) scale(0.01804 -0.01804)" fill="#ffffff" d="M51 0 581 1490H861L1401 0H1154L864 829Q830 930 789.5 1067.0Q749 1204 696 1396H742Q691 1202 650.5 1063.5Q610 925 579 829L298 0ZM338 393V583H1113V393Z"/></svg>
