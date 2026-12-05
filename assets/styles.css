@@ -468,7 +468,19 @@ nav.main a:hover, nav.main a.on { color: var(--ink); background: #f3f1ec; }
 .hero .hero-stats b { color: #fff; }
 .hero-stats span { color: var(--muted); font-size: 14.5px; }
 .hero .hero-stats span { color: #b9c2ce; }
-@media (max-width: 900px) { .searchbox form, .landing-search form { grid-template-columns: 1fr 1fr; } .searchbox form button, .landing-search form button { grid-column: 1 / -1; } }
+@media (min-width: 601px) and (max-width: 900px) {
+  .searchbox form, .landing-search form { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .searchbox form, .landing-search form { grid-template-columns: 1fr; }
+  .searchbox .tabs { flex-wrap: wrap; }
+  .searchbox .tabs .btn.sm { margin-left: 0 !important; width: 100%; }
+}
+@media (max-width: 900px) {
+  .searchbox form > *, .landing-search form > * { min-width: 0; }
+  .searchbox form button, .landing-search form button { grid-column: 1 / -1; width: 100%; padding: 0 !important; min-height: 50px; }
+}
+.searchbox .field input, .searchbox .field select, .landing-search .field input, .landing-search .field select { width: 100%; box-sizing: border-box; }
 
 /* --- Botón de alertas en la cabecera, con un pulso que llama la atención --- */
 .alerta-cta { position: relative; padding-left: 16px; }
@@ -549,3 +561,13 @@ section.block.dark { background: var(--ink); }
 .visita .dias button.on, .visita .horas button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .visita .dias button.on b { color: rgba(255,255,255,.75); }
 .visita .btn.block { margin-top: 12px; }
+
+
+/* --- Móvil: nada se sale de la pantalla --- */
+.chips-nav { min-width: 0; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.chips-nav a { flex: 0 0 auto; }
+.alerta-box .btn { white-space: normal; text-align: center; max-width: 100%; line-height: 1.35; }
+@media (max-width: 700px) {
+  .alerta-box { padding: 26px 22px; }
+  .alerta-box .btn { width: 100%; padding: 14px 18px; }
+}
