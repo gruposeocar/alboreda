@@ -89,7 +89,7 @@
     $$('form[data-demo]').forEach(function (f) {
       f.addEventListener('submit', function (e) {
         e.preventDefault();
-        var msg = f.dataset.demo || 'Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 36 horas.';
+        var msg = f.dataset.demo || 'Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas.';
         f.innerHTML = '<div class="ok-msg">✓ ' + esc(msg) + '<br><span class="small">(Demostración: no se ha enviado ningún dato.)</span></div>';
       });
     });
