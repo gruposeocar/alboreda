@@ -182,21 +182,89 @@
     ['edificios', 'Edificios', ['Edificio'], 'edificios']
   ];
   function seccion(k) { for (var i = 0; i < SECC.length; i++) if (SECC[i][0] === k) return SECC[i]; return null; }
+  // Árbol de tipos: sección → familia → tipos concretos
+  var ARBOL = [
+    ['viviendas', 'Viviendas', [
+      ['pisos', 'Todos los pisos', ['Piso', 'Ático', 'Dúplex', 'Estudio']],
+      ['casas', 'Todas las casas', ['Casa', 'Chalet', 'Adosado', 'Finca rústica']]
+    ]],
+    ['garajes', 'Garajes', [['garajes', 'Garajes', ['Garaje']]]],
+    ['trasteros', 'Trasteros', [['trasteros', 'Trasteros', ['Trastero']]]],
+    ['oficinas', 'Oficinas', [['oficinas', 'Oficinas', ['Oficina']]]],
+    ['locales', 'Locales o naves', [['locales', 'Locales o naves', ['Local', 'Nave']]]],
+    ['terrenos', 'Terrenos', [['terrenos', 'Terrenos', ['Terreno']]]],
+    ['edificios', 'Edificios', [['edificios', 'Edificios', ['Edificio']]]]
+  ];
+  // Qué tipos concretos representa un valor de filtro ('' = todos)
+  function tiposDe(v) {
+    if (!v) return null;
+    if (v.indexOf('cat:') === 0) {
+      var k = v.slice(4), sec = seccion(k);
+      if (sec) return sec[2].slice();
+      var c = CATS.filter(function (x) { return x[0] === k; })[0];
+      return c ? c[1].slice() : null;
+    }
+    return v.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+  }
+  var PLURAL = { 'Piso': 'pisos', 'Ático': 'áticos', 'Dúplex': 'dúplex', 'Estudio': 'estudios', 'Casa': 'casas', 'Chalet': 'chalets', 'Adosado': 'adosados', 'Finca rústica': 'fincas rústicas', 'Local': 'locales', 'Nave': 'naves', 'Oficina': 'oficinas', 'Terreno': 'terrenos', 'Garaje': 'garajes', 'Trastero': 'trasteros', 'Edificio': 'edificios' };
+  // Cómo se llama en un titular lo que hay seleccionado
+  function nombreTipos(v, n) {
+    var t = tiposDe(v);
+    if (!t || !t.length) return 'inmuebles';
+    if (t.length === 1) return n === 1 ? t[0].toLowerCase() : (PLURAL[t[0]] || t[0].toLowerCase() + 's');
+    for (var i = 0; i < SECC.length; i++) {
+      var ts = SECC[i][2];
+      if (ts.length === t.length && ts.every(function (x) { return t.indexOf(x) >= 0; })) return SECC[i][1].toLowerCase();
+    }
+    for (var j = 0; j < CATS.length; j++) {
+      var cs = CATS[j][1];
+      if (cs.length === t.length && cs.every(function (x) { return t.indexOf(x) >= 0; })) return CATS[j][0];
+    }
+    return 'inmuebles';
+  }
+  // Valor de filtro más corto para una lista de tipos
+  function valorTipos(lista) {
+    if (!lista.length) return '';
+    var todos = [];
+    ARBOL.forEach(function (s) { s[2].forEach(function (f) { todos = todos.concat(f[2]); }); });
+    if (lista.length === todos.length) return '';
+    for (var i = 0; i < SECC.length; i++) {
+      var t = SECC[i][2];
+      if (t.length === lista.length && t.every(function (x) { return lista.indexOf(x) >= 0; })) return 'cat:' + SECC[i][0];
+    }
+    for (var j = 0; j < CATS.length; j++) {
+      var c = CATS[j][1];
+      if (c.length === lista.length && c.every(function (x) { return lista.indexOf(x) >= 0; })) return 'cat:' + CATS[j][0];
+    }
+    return lista.join(',');
+  }
   function buscadorCaja() {
     if (!$('.searchbox') || !$('#home-search')) return;
     var act = $('.searchbox .tabs button.on');
     var op = (act && act.dataset.op) || 'venta', C = window.ALB_CIUDADES || [];
-    $$('.searchbox .tabs button').forEach(function (b) { b.onclick = function () { $$('.searchbox .tabs button').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); op = b.dataset.op; }; });
+    function pestana(b) {
+      $$('.searchbox .tabs button').forEach(function (x) { x.classList.remove('on'); });
+      if (b) b.classList.add('on');
+    }
+    $$('.searchbox .tabs button[data-op]').forEach(function (b) {
+      b.onclick = function () {
+        pestana(b);
+        op = b.dataset.op;
+        // Comprar o alquilar: siempre los selectores de siempre
+        if ($('#home-ia')) $('#home-ia').hidden = true;
+        $('#home-search').hidden = false;
+      };
+    });
     if ($('#ciudades-dl')) $('#ciudades-dl').innerHTML = C.map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
 
     // Búsqueda inteligente: una frase en vez de campos
     var btnIA = $('#hs-ia'), formIA = $('#home-ia');
     if (btnIA && formIA) {
       btnIA.onclick = function () {
-        var abierta = btnIA.classList.toggle('on');
-        formIA.hidden = !abierta;
-        $('#home-search').hidden = abierta;
-        if (abierta) { $('#ia-q').focus(); } else { $$('.searchbox .tabs button[data-op]').forEach(function (x) {}); }
+        pestana(btnIA);
+        formIA.hidden = false;
+        $('#home-search').hidden = true;
+        $('#ia-q').focus();
       };
       formIA.onsubmit = function (e) {
         e.preventDefault();
@@ -233,7 +301,7 @@
   // ---------- BUSCADOR AVANZADO (noindex; canonical a la landing limpia) ----------
   pages.search = function () {
     if (!D) return;
-    var st = Object.assign({ op: 'venta', q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: 'lista', extras: '' }, qs());
+    var st = Object.assign({ op: 'venta', q: '', tipo: 'cat:viviendas', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: 'lista', extras: '' }, qs());
     var PER = 18, map, layer, poly = null, capaPoly = null, dibujando = false;
     var hoy = new Date();
     function dentro(p, pts) {
@@ -247,20 +315,50 @@
     var EXTRAS = [['garaje', 'Garaje'], ['ascensor', 'Ascensor'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['trastero', 'Trastero'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['vistasMar', 'Vistas al mar'], ['exterior', 'Exterior'], ['amueblado', 'Amueblado'], ['mascotas', 'Admite mascotas'], ['calefaccion', 'Calefacción'], ['exclusiva', 'Exclusiva Alboreda'], ['bajada', 'Han bajado de precio'], ['visitaVirtual', 'Visita virtual 3D']];
     var DISP = D.inmuebles.filter(function (p) { return p.estado === 'Disponible'; });
 
-    $('#f-tipo').innerHTML = '<option value="">Todo tipo de inmueble</option>' + SECC.map(function (s) {
-      var tipos = s[2].filter(function (t) { return D.tipos.indexOf(t) >= 0; });
-      if (!tipos.length) return '';
-      var cab = '<option value="cat:' + s[0] + '">' + s[1] + '</option>';
-      if (tipos.length === 1) return cab;
-      return '<optgroup label="' + s[1] + '">' + cab +
-        tipos.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</optgroup>';
+    // ---- árbol de tipos (Viviendas > pisos / casas > tipos) ----
+    function hojas(t) { return t.map(function (x) { return '<label class="ar-n3"><input type="checkbox" data-hoja="1" data-t="' + x + '">' + x + '</label>'; }).join(''); }
+    $('#f-tipo').innerHTML = ARBOL.map(function (sec) {
+      var fams = sec[2].map(function (f) {
+        return [f[0], f[1], f[2].filter(function (t) { return D.tipos.indexOf(t) >= 0; })];
+      }).filter(function (f) { return f[2].length; });
+      if (!fams.length) return '';
+      var todos = [];
+      fams.forEach(function (f) { todos = todos.concat(f[2]); });
+      var sola = fams.length === 1;
+      var hoja = sola && todos.length === 1;
+      var h = '<div class="ar-sec"><label class="ar-n1"><input type="checkbox"' + (hoja ? ' data-hoja="1"' : '') +
+        ' data-t="' + todos.join(',') + '"><b>' + sec[1] + '</b></label>';
+      if (hoja) return h + '</div>';
+      // una sola familia: los tipos van directamente debajo de la sección
+      if (sola) return h + '<div class="ar-hijos">' + hojas(todos) + '</div></div>';
+      return h + '<div class="ar-hijos">' + fams.map(function (f) {
+        var g = '<div class="ar-fam"><label class="ar-n2"><input type="checkbox"' + (f[2].length === 1 ? ' data-hoja="1"' : '') +
+          ' data-t="' + f[2].join(',') + '">' + f[1] + '</label>';
+        if (f[2].length > 1) g += '<div class="ar-hijos">' + hojas(f[2]) + '</div>';
+        return g + '</div>';
+      }).join('') + '</div></div>';
     }).join('');
+    $('#f-tipo').onchange = function (e) {
+      var c = e.target; if (!c || c.type !== 'checkbox') return;
+      var mios = c.dataset.t.split(',');
+      // lo que marcas o desmarcas arrastra todo lo que tiene debajo
+      $$('#f-tipo input').forEach(function (x) {
+        var t = x.dataset.t.split(',');
+        if (t.length <= mios.length && t.every(function (v) { return mios.indexOf(v) >= 0; })) x.checked = c.checked;
+      });
+      var sel = [];
+      $$('#f-tipo input[data-hoja]').forEach(function (x) {
+        if (x.checked) x.dataset.t.split(',').forEach(function (t) { if (sel.indexOf(t) < 0) sel.push(t); });
+      });
+      set('tipo', valorTipos(sel));
+    };
     $('#f-dl').innerHTML = D.ciudades.map(function (c) { return '<option value="' + esc(c.ciudad) + '">'; }).join('') +
       Array.from(new Set(D.ciudades.map(function (c) { return c.provincia; }))).map(function (p) { return '<option value="' + esc(p) + '">'; }).join('');
     $('#f-extras').innerHTML = EXTRAS.map(function (x) { return '<label><input type="checkbox" value="' + x[0] + '"> ' + x[1] + '</label>'; }).join('');
 
     function cleanUrl() {
-      var cat = null; CATS.forEach(function (k) { if (!st.tipo || k[1].indexOf(st.tipo) >= 0) cat = cat || (st.tipo ? k[0] : 'pisos'); });
+      var tt = tiposDe(st.tipo), cat = 'pisos';
+      if (tt && tt.length) for (var i = 0; i < CATS.length; i++) if (CATS[i][1].indexOf(tt[0]) >= 0) { cat = CATS[i][0]; break; }
       var c = D.ciudades.filter(function (x) { return norm(x.ciudad) === norm(st.q); })[0];
       return '/' + cat + '-en-' + st.op + '/' + (c ? c.slug + '/' : '');
     }
@@ -268,9 +366,20 @@
       var l = $('link[rel="canonical"]'); if (!l) { l = document.createElement('link'); l.rel = 'canonical'; document.head.appendChild(l); }
       l.href = location.origin + cleanUrl();
     }
+    function pintaArbol() {
+      var caja = $('#f-tipo'); if (!caja || !caja.querySelector('input')) return;
+      var sel = tiposDe(st.tipo);
+      $$('#f-tipo input').forEach(function (x) {
+        var t = x.dataset.t.split(',');
+        // sin nada seleccionado entran todos los inmuebles: ninguna casilla marcada
+        var n = sel ? t.filter(function (v) { return sel.indexOf(v) >= 0; }).length : 0;
+        x.checked = n > 0 && n === t.length;
+        x.indeterminate = n > 0 && n < t.length;
+      });
+    }
     function syncUI() {
       $$('#f-op button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.op); });
-      $('#f-q').value = st.q; $('#f-tipo').value = st.tipo; $('#f-min').value = st.min; $('#f-max').value = st.max; $('#f-m2').value = st.m2; $('#f-m2max').value = st.m2max;
+      $('#f-q').value = st.q; pintaArbol(); $('#f-min').value = st.min; $('#f-max').value = st.max; $('#f-m2').value = st.m2; $('#f-m2max').value = st.m2max;
       $('#f-cons').value = st.cons; $('#f-planta').value = st.planta; $('#f-energia').value = st.energia; $('#f-pub').value = st.pub;
       $$('#f-hab button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.hab); });
       $$('#f-banos button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.banos); });
@@ -280,16 +389,10 @@
       $$('#vista button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.vista); });
     }
     function filtered() {
-      var q = norm(st.q), ex = st.extras ? st.extras.split(',') : [];
+      var q = norm(st.q), ex = st.extras ? st.extras.split(',') : [], TSEL = tiposDe(st.tipo);
       var r = DISP.filter(function (p) {
         if (p.op !== st.op) return false;
-        if (st.tipo) {
-          if (st.tipo.indexOf('cat:') === 0) {
-            var clave = st.tipo.slice(4);
-            var sec = seccion(clave) || CATS.filter(function (k) { return k[0] === clave; }).map(function (k) { return [k[0], k[0], k[1]]; })[0];
-            if (!sec || sec[2].indexOf(p.tipo) < 0) return false;
-          } else if (p.tipo !== st.tipo) return false;
-        }
+        if (TSEL && TSEL.indexOf(p.tipo) < 0) return false;
         if (q && norm(p.ciudad + ' ' + p.provincia + ' ' + p.zona + ' ' + p.comunidad + ' ' + p.ref + ' ' + p.titulo).indexOf(q) < 0) return false;
         if (st.min && p.precio < +st.min) return false;
         if (st.max && p.precio > +st.max) return false;
@@ -371,7 +474,7 @@
       pushState();
       var r = filtered();
       var where = st.q ? ' en ' + st.q : ' en España';
-      $('#res-title').textContent = r.length.toLocaleString('es-ES') + ' ' + (st.tipo ? st.tipo.toLowerCase() + (r.length === 1 ? '' : 's') : 'inmuebles') + (st.op === 'alquiler' ? ' en alquiler' : ' en venta') + where;
+      $('#res-title').textContent = r.length.toLocaleString('es-ES') + ' ' + nombreTipos(st.tipo, r.length) + (st.op === 'alquiler' ? ' en alquiler' : ' en venta') + where;
       if (st.vista === 'mapa') {
         $('#results').style.display = 'none'; $('#pager').style.display = 'none'; $('#map').style.display = 'block';
         leafletReady(function () {
@@ -408,13 +511,12 @@
     $$('#f-banos button').forEach(function (b) { b.onclick = function () { set('banos', st.banos === b.dataset.v ? '' : b.dataset.v); }; });
     $$('#vista button').forEach(function (b) { b.onclick = function () { set('vista', b.dataset.v); }; });
     var deb; $('#f-q').oninput = function () { clearTimeout(deb); var v = this.value; deb = setTimeout(function () { set('q', v.trim()); }, 250); };
-    $('#f-tipo').onchange = function () { set('tipo', this.value); };
     ['cons', 'planta', 'energia', 'pub'].forEach(function (k) { $('#f-' + k).onchange = function () { set(k, this.value); }; });
     ['min', 'max', 'm2', 'm2max'].forEach(function (k) { $('#f-' + k).onchange = function () { set(k, this.value); }; });
     $('#f-extras').onchange = function () { set('extras', $$('#f-extras input:checked').map(function (i) { return i.value; }).join(',')); };
     $('#orden').onchange = function () { set('orden', this.value); };
     $('#pager').onclick = function (e) { var b = e.target.closest('button[data-p]'); if (!b) return; set('pag', b.dataset.p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-    $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: '', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
+    $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: 'cat:viviendas', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
     $('#f-open').onclick = function () { $('.filters').classList.add('open'); };
     $('#f-close').onclick = function () { $('.filters').classList.remove('open'); };
     $('#f-alert').onclick = function () {

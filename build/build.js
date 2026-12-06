@@ -233,7 +233,7 @@ function buscadorHTML(cat, op, c, level) {
   ];
   const secActual = (SECCIONES.find(s => s[2].includes(tipoSel)) || SECCIONES.find(s => s[2].some(t => cat.tipos.includes(t))) || SECCIONES[0])[0];
   return `<div class="searchbox landing-search">
-<div class="tabs">${ops.map(([o, t]) => `<button class="${o === op ? 'on' : ''}" data-op="${o}">${t}</button>`).join('')}<a class="btn sm ghost" style="margin-left:auto" href="/inmuebles.html?op=${op}" rel="nofollow">Más filtros y mapa</a></div>
+<div class="tabs">${ops.map(([o, t]) => `<button class="${o === op ? 'on' : ''}" data-op="${o}">${t}</button>`).join('')}<a class="btn sm ghost" style="margin-left:auto" href="/inmuebles.html?op=${op}&amp;tipo=${tipoSel ? encodeURIComponent(tipoSel) : 'cat:' + secActual}" rel="nofollow">Más filtros y mapa</a></div>
 <form id="home-search">
 <div class="field"><label>Dónde</label><input id="hs-q" list="ciudades-dl" placeholder="Ciudad, provincia o barrio" value="${esc(lugar)}"><datalist id="ciudades-dl"></datalist></div>
 <div class="field"><label>Qué buscas</label><select id="hs-tipo">${SECCIONES.map(s => {
