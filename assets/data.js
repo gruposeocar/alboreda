@@ -146,20 +146,22 @@
 
   // ---------- Secciones del buscador (como en los portales) ----------
   var SECCIONES = [
-    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado', 'Finca rústica']],
+    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado']],
     ['garajes', 'Garajes', ['Garaje']],
     ['trasteros', 'Trasteros', ['Trastero']],
     ['oficinas', 'Oficinas', ['Oficina']],
     ['locales', 'Locales o naves', ['Local', 'Nave']],
-    ['terrenos', 'Terrenos', ['Terreno']],
+    ['terrenos', 'Terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico']],
     ['edificios', 'Edificios', ['Edificio']]
   ];
 
   // ---------- Inmuebles ----------
   var TIPOS = [
     ['Piso', 34], ['Ático', 6], ['Dúplex', 4], ['Estudio', 4], ['Casa', 14], ['Chalet', 10], ['Adosado', 5],
-    ['Local', 5], ['Nave', 2], ['Oficina', 3], ['Terreno', 5], ['Garaje', 3], ['Trastero', 2], ['Edificio', 2], ['Finca rústica', 3]
+    ['Local', 5], ['Nave', 2], ['Oficina', 3], ['Solar', 2], ['Terreno edificable', 3], ['Terreno rústico', 3], ['Garaje', 3], ['Trastero', 2], ['Edificio', 2]
   ];
+  var TERRENOS = ['Solar', 'Terreno edificable', 'Terreno rústico'];
+  function esTerreno(t) { return TERRENOS.indexOf(t) >= 0; }
   function pickW(list) { var tot = 0; list.forEach(function (x) { tot += x[1]; }); var r = rnd() * tot; for (var i = 0; i < list.length; i++) { r -= list[i][1]; if (r <= 0) return list[i][0]; } return list[0][0]; }
 
   var ESTADOS = ['Entrar a vivir', 'Entrar a vivir', 'Buen estado', 'Reformado', 'A reformar', 'Obra nueva'];
@@ -176,7 +178,7 @@
 
   function descripcion(p) {
     var t = p.tipo, txt = [];
-    var cat = (t === 'Local' || t === 'Oficina' || t === 'Nave') ? 'local' : (t === 'Terreno' || t === 'Finca rústica') ? 'terreno' : t === 'Garaje' ? 'garaje' : 'vivienda';
+    var cat = (t === 'Local' || t === 'Oficina' || t === 'Nave') ? 'local' : esTerreno(t) ? 'terreno' : t === 'Garaje' ? 'garaje' : 'vivienda';
     txt.push(pick(DESC_INTRO[cat]));
     if (cat === 'vivienda') {
       txt.push('Situado en ' + p.zona + ' (' + p.ciudad + '), a pocos minutos de comercios, colegios y transporte público, este ' + t.toLowerCase() + ' de ' + p.m2 + ' m² se distribuye en ' + p.hab + ' dormitorio' + (p.hab > 1 ? 's' : '') + ' y ' + p.banos + ' baño' + (p.banos > 1 ? 's' : '') + '.');
@@ -210,7 +212,7 @@
     var r = rnd() * totalW, c = CIUDADES[0];
     for (var ci = 0; ci < CIUDADES.length; ci++) { r -= CIUDADES[ci][6]; if (r <= 0) { c = CIUDADES[ci]; break; } }
     var tipo = pickW(TIPOS);
-    var op = (tipo === 'Terreno' || tipo === 'Finca rústica' || tipo === 'Edificio') ? 'venta' : (chance(tipo === 'Local' || tipo === 'Oficina' ? 0.45 : 0.24) ? 'alquiler' : 'venta');
+    var op = (esTerreno(tipo) || tipo === 'Edificio') ? 'venta' : (chance(tipo === 'Local' || tipo === 'Oficina' ? 0.45 : 0.24) ? 'alquiler' : 'venta');
     var m2, hab = 0, banos = 0;
     switch (tipo) {
       case 'Estudio': m2 = ri(28, 48); hab = 0; banos = 1; break;
@@ -222,8 +224,9 @@
       case 'Adosado': m2 = ri(110, 230); hab = ri(3, 5); banos = ri(2, 3); break;
       case 'Local': m2 = ri(40, 420); banos = 1; break;
       case 'Oficina': m2 = ri(45, 300); banos = ri(1, 2); break;
-      case 'Terreno': m2 = ri(400, 6000); break;
-      case 'Finca rústica': m2 = ri(2000, 40000); hab = chance(0.5) ? ri(2, 5) : 0; banos = hab ? ri(1, 2) : 0; break;
+      case 'Solar': m2 = ri(200, 1200); break;
+      case 'Terreno edificable': m2 = ri(400, 6000); break;
+      case 'Terreno rústico': m2 = ri(2000, 40000); break;
       case 'Garaje': m2 = ri(10, 16); break;
       case 'Trastero': m2 = ri(4, 22); break;
       case 'Nave': m2 = ri(300, 2400); banos = 1; break;
@@ -231,11 +234,10 @@
     }
     if (hab) banos = Math.max(1, Math.min(banos, hab));
     var ppm = c[5] * (0.7 + rnd() * 0.65);
-    var factor = { 'Estudio': 1.1, 'Piso': 1, 'Ático': 1.25, 'Dúplex': 1.1, 'Casa': 0.85, 'Chalet': 1.05, 'Adosado': 0.9, 'Local': 0.75, 'Oficina': 0.9, 'Terreno': 0.04, 'Finca rústica': 0.012, 'Garaje': 1.2, 'Trastero': 0.9, 'Nave': 0.45, 'Edificio': 0.8 }[tipo];
+    var factor = { 'Estudio': 1.1, 'Piso': 1, 'Ático': 1.25, 'Dúplex': 1.1, 'Casa': 0.85, 'Chalet': 1.05, 'Adosado': 0.9, 'Local': 0.75, 'Oficina': 0.9, 'Solar': 0.09, 'Terreno edificable': 0.05, 'Terreno rústico': 0.012, 'Garaje': 1.2, 'Trastero': 0.9, 'Nave': 0.45, 'Edificio': 0.8 }[tipo];
     var price = m2 * ppm * factor;
     if (tipo === 'Garaje') price = (8000 + c[5] * 6) * (0.7 + rnd() * 0.6);
     if (tipo === 'Trastero') price = (4000 + c[5] * 3) * (0.7 + rnd() * 0.6);
-    if (tipo === 'Finca rústica' && hab) price += 90000 + rnd() * 160000;
     if (op === 'alquiler') { price = tipo === 'Garaje' ? 50 + c[5] / 60 : price * 0.0042; price = Math.round(price / 10) * 10; }
     else price = Math.round(price / 1000) * 1000;
     var esVivienda = ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado'].indexOf(tipo) >= 0;
@@ -267,7 +269,7 @@
       orientacion: esVivienda ? pick(['Norte', 'Sur', 'Este', 'Oeste', 'Sureste', 'Suroeste', 'Noreste', 'Noroeste']) : '—',
       mascotas: op === 'alquiler' && esVivienda ? chance(0.35) : false,
       vistasMar: chance(['A Coruña', 'Ferrol', 'Vigo', 'Gijón', 'Santander', 'Málaga', 'Marbella', 'Alicante', 'Palma', 'Viveiro', 'Pontedeume'].indexOf(c[0]) >= 0 ? 0.22 : 0),
-      estado: (tipo === 'Terreno' || tipo === 'Garaje' || tipo === 'Finca rústica') ? '—' : pick(ESTADOS),
+      estado: (esTerreno(tipo) || tipo === 'Garaje') ? '—' : pick(ESTADOS),
       anio: esVivienda ? ri(1955, 2025) : null,
       energia: esVivienda || tipo === 'Local' || tipo === 'Oficina' ? pick(ENERGIA) : '—',
       comunidad: esPiso ? ri(25, 140) : 0,
@@ -285,9 +287,9 @@
     // fotos
     var urbano = esPiso || tipo === 'Local' || tipo === 'Oficina' || tipo === 'Garaje';
     var portada = urbano ? (chance(0.45) ? pick(FLAT) : pick(INT)) : pick(EXT);
-    var n = (tipo === 'Terreno' || tipo === 'Garaje') ? ri(2, 4) : ri(6, 12);
+    var n = (esTerreno(tipo) || tipo === 'Garaje') ? ri(2, 4) : ri(6, 12);
     var fotos = [portada].concat(shuffle(INT.filter(function (x) { return x !== portada; })).slice(0, n - 1));
-    if (tipo === 'Terreno' || tipo === 'Finca rústica') fotos = shuffle(['1620205298883-2fdd484e8fea', '1623707768392-6ba309e37b4c', '1746924911936-2d815c1f5b46']).concat(fotos.slice(1, 3));
+    if (esTerreno(tipo)) fotos = shuffle(['1620205298883-2fdd484e8fea', '1623707768392-6ba309e37b4c', '1746924911936-2d815c1f5b46']).concat(fotos.slice(1, 3));
     p.fotos = fotos;
     p.descripcion = descripcion(p);
     inmuebles.push(p);

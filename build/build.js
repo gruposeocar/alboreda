@@ -68,10 +68,10 @@ const TEL = CFG.telefono || '', HORARIO_TXT = CFG.horario || '';
 const OPS = { venta: { slug: 'en-venta', txt: 'en venta' }, alquiler: { slug: 'en-alquiler', txt: 'en alquiler' } };
 const CATS = [
   { key: 'pisos', tipos: ['Piso', 'Ático', 'Dúplex', 'Estudio'], sing: 'piso', pl: 'pisos', Pl: 'Pisos', core: true, ops: ['venta', 'alquiler'] },
-  { key: 'casas', tipos: ['Casa', 'Chalet', 'Adosado', 'Finca rústica'], sing: 'casa', pl: 'casas', Pl: 'Casas', core: true, ops: ['venta', 'alquiler'] },
+  { key: 'casas', tipos: ['Casa', 'Chalet', 'Adosado'], sing: 'casa', pl: 'casas', Pl: 'Casas', core: true, ops: ['venta', 'alquiler'] },
   { key: 'oficinas', tipos: ['Oficina'], sing: 'oficina', pl: 'oficinas', Pl: 'Oficinas', ops: ['venta', 'alquiler'] },
   { key: 'locales', tipos: ['Local', 'Nave'], sing: 'local', pl: 'locales y naves', Pl: 'Locales o naves', ops: ['venta', 'alquiler'] },
-  { key: 'terrenos', tipos: ['Terreno'], sing: 'terreno', pl: 'terrenos', Pl: 'Terrenos', ops: ['venta'] },
+  { key: 'terrenos', tipos: ['Solar', 'Terreno edificable', 'Terreno rústico'], sing: 'terreno', pl: 'terrenos', Pl: 'Terrenos', ops: ['venta'] },
   { key: 'garajes', tipos: ['Garaje'], sing: 'garaje', pl: 'garajes', Pl: 'Garajes', ops: ['venta', 'alquiler'] },
   { key: 'trasteros', tipos: ['Trastero'], sing: 'trastero', pl: 'trasteros', Pl: 'Trasteros', ops: ['venta', 'alquiler'] },
   { key: 'edificios', tipos: ['Edificio'], sing: 'edificio', pl: 'edificios', Pl: 'Edificios', ops: ['venta'] }
@@ -217,18 +217,18 @@ ${footer()}
 // y el lugar ya puestos. Las zonas se bajan al pie: arriba van los anuncios y el
 // filtro, como en los portales (Diego, 04/12/2026).
 const PRECIOS = { venta: [100000, 150000, 200000, 300000, 500000, 1000000], alquiler: [500, 700, 900, 1200, 1800, 3000] };
-const TIPO_DE_CAT = { pisos: 'Piso', casas: 'Casa', locales: 'Local', terrenos: 'Terreno', garajes: 'Garaje' };
+const TIPO_DE_CAT = { pisos: 'Piso', casas: 'Casa', locales: 'Local', garajes: 'Garaje' };
 function buscadorHTML(cat, op, c, level) {
   const lugar = level === 'hub' ? '' : level === 'prov' ? c.provincia : c.ciudad;
   const tipoSel = TIPO_DE_CAT[cat.key] || '';
   const ops = [['venta', 'Comprar'], ['alquiler', 'Alquilar']];
   const SECCIONES = [
-    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado', 'Finca rústica']],
+    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado']],
     ['garajes', 'Garajes', ['Garaje']],
     ['trasteros', 'Trasteros', ['Trastero']],
     ['oficinas', 'Oficinas', ['Oficina']],
     ['locales', 'Locales o naves', ['Local', 'Nave']],
-    ['terrenos', 'Terrenos', ['Terreno']],
+    ['terrenos', 'Terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico']],
     ['edificios', 'Edificios', ['Edificio']]
   ];
   const secActual = (SECCIONES.find(s => s[2].includes(tipoSel)) || SECCIONES.find(s => s[2].some(t => cat.tipos.includes(t))) || SECCIONES[0])[0];
@@ -415,7 +415,7 @@ function buildFichas() {
   D.inmuebles.forEach(p => {
     const a = AG[p.agente], d = DEL[a.delegacion], cat = catDeTipo(p.tipo), vendido = p.estado !== 'Disponible';
     const cr = crumbsInmueble(p);
-    const sup = p.tipo === 'Terreno' || p.tipo === 'Finca rústica' ? 'Superficie parcela' : 'Construidos';
+    const sup = /^(Solar|Terreno )/.test(p.tipo) ? 'Superficie parcela' : 'Construidos';
     let facts = [[num(p.m2) + ' m²', sup]];
     if (p.hab) facts.push([p.hab, 'Dormitorios']);
     if (p.banos) facts.push([p.banos, 'Baños']);
@@ -455,15 +455,14 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
 </div>
 <aside id="contacto"><div class="sticky"><div class="contact-card">
 <div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>
-<form class="form" data-demo="Mensaje enviado a ${esc(a.nombre)}. Te responderá en breve."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
+<form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 36 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${a.tel.replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" id="wa-ficha" data-ref="${p.ref}" data-titulo="${esc(p.titulo)}" data-url="${SITE}${p.url}" data-tel="34${TEL.replace(/ /g, '')}" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
-<div class="visita"><h3>¿Quieres verlo?</h3><p class="small muted">Elige el día y la hora que mejor te vengan y te lo confirmamos.</p><div class="dias" id="v-dias"></div><div class="horas" id="v-horas"></div><a class="btn block wa" id="v-pedir" hidden>Pedir esta visita por WhatsApp</a></div>
 <div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
 <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn ghost sm" style="flex:1" data-share>Compartir</button></div></div></aside></div>
 <section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(pcard).join('')}</div></section>
 <div style="height:60px"></div></div>
 <div class="lightbox" id="lightbox"><button class="x" aria-label="Cerrar">✕</button><button class="prev" aria-label="Anterior">‹</button><img alt=""><button class="next" aria-label="Siguiente">›</button><span class="cnt"></span></div>`;
-    const tipoSchema = ({ Piso: 'Apartment', 'Ático': 'Apartment', 'Dúplex': 'Apartment', Estudio: 'Apartment', Casa: 'SingleFamilyResidence', Chalet: 'SingleFamilyResidence', Adosado: 'SingleFamilyResidence', 'Finca rústica': 'House' })[p.tipo] || 'Place';
+    const tipoSchema = ({ Piso: 'Apartment', 'Ático': 'Apartment', 'Dúplex': 'Apartment', Estudio: 'Apartment', Casa: 'SingleFamilyResidence', Chalet: 'SingleFamilyResidence', Adosado: 'SingleFamilyResidence' })[p.tipo] || 'Place';
     const ld = [crumbsLD(cr), {
       '@context': 'https://schema.org', '@type': 'RealEstateListing', '@id': SITE + p.url + '#anuncio', url: SITE + p.url, name: p.titulo, description: p.descripcion.join(' '), datePosted: p.fecha, image: p.fotos.slice(0, 6).map(f => SITE + img(f, 960)),
       offers: { '@type': 'Offer', price: p.precio, priceCurrency: 'EUR', availability: vendido ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', businessFunction: p.op === 'venta' ? 'http://purl.org/goodrelations/v1#Sell' : 'http://purl.org/goodrelations/v1#LeaseOut', seller: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d) } },
@@ -505,7 +504,7 @@ function buildAgentes() {
 <h3 class="h4">Zonas de trabajo</h3><div class="chips">${d.ciudades.map(c => `<a class="chip" href="${cityUrl(c)}">${esc(c)}</a>`).join('')}</div></section>
 <section class="panel"><h2>Inmuebles de ${esc(a.nombre)} (${props.length})</h2><div class="grid g2">${props.length ? props.map(pcard).join('') : '<p class="muted">Ahora mismo no tiene inmuebles publicados.</p>'}</div></section></div>
 <aside><div class="sticky contact-card" id="contacto"><h2 style="font-size:18px;font-family:var(--font)">Habla con ${esc(a.nombre)}</h2><p class="small muted">Compra, venta, alquiler o valoración sin compromiso.</p>
-<form class="form" data-demo="Mensaje enviado a ${esc(a.nombre)}."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar mi inmueble</option><option>Busco alquiler</option><option>Otra consulta</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="Cuéntame qué necesitas" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar mensaje</button></form>
+<form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 36 horas."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar mi inmueble</option><option>Busco alquiler</option><option>Otra consulta</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="Cuéntame qué necesitas" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar mensaje</button></form>
 <p class="small muted" style="margin:14px 0 0">✉ ${esc(a.email)}<br>📞 <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a><br>🏢 ${esc(delMarca(d))}</p></div></aside></div>
 <div class="sec-head"><h2>Otros agentes de ${esc(delMarca(d))}</h2></div><div class="grid g4" style="padding-bottom:60px">${otros.map(acard).join('')}</div></div>`;
     const ld = [crumbsLD(cr), { '@context': 'https://schema.org', '@type': 'Person', '@id': SITE + a.url + '#agente', name: a.nombre + ' ' + a.apellidos, jobTitle: a.nivel + ' inmobiliario', url: SITE + a.url, telephone: '+34 ' + a.tel, email: a.email, knowsLanguage: a.idiomas, worksFor: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d) }, workLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: a.ciudad, addressCountry: 'ES' } } }];
@@ -528,7 +527,7 @@ function buildInmobiliarias() {
   const napHTML = d => `<dl class="nap"><dt>Teléfono</dt><dd><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a></dd><dt>Horario</dt><dd>${esc(HORARIO_TXT)}</dd><dt>Dónde trabajamos</dt><dd>${d.ciudades.map(x => `<a class="lnk" href="${cityUrl(x)}">${esc(x)}</a>`).join(', ')}</dd></dl>`;
   const enlacesCiudad = ciudad => CATS.flatMap(k => k.ops.map(o => [k, o])).filter(([k, o]) => countCiudad(k, o, ciudad) && urlCiudad(k, o, ciudad)).map(([k, o]) => `<a href="${urlCiudad(k, o, ciudad)}">${k.Pl} ${OPS[o].txt} en ${esc(ciudad)} <span>${countCiudad(k, o, ciudad)}</span></a>`).join('');
   const servicios = ciudad => `<section class="panel"><h2>Qué hacemos por ti</h2><div class="grid g2 svc"><div><h3>Vender</h3><p>Valoración con comparables reales, reportaje profesional, difusión en los portales y en nuestra propia cartera de compradores, y un informe semanal de visitas.</p><a class="lnk" href="/vender.html">Vender con Alboreda →</a></div><div><h3>Comprar</h3><p>Un agente que filtra por ti, te enseña todos los inmuebles que encajan con lo que buscas y te acompaña con la hipoteca.</p><a class="lnk" href="${urlCiudad(CATS[0], 'venta', ciudad)}">Pisos en venta en ${esc(ciudad)} →</a></div><div><h3>Alquilar</h3><p>Inquilinos con solvencia comprobada, contrato revisado y entrega de llaves con inventario.</p><a class="lnk" href="${urlCiudad(CATS[0], 'alquiler', ciudad)}">Pisos en alquiler en ${esc(ciudad)} →</a></div><div><h3>Valorar</h3><p>Valoración gratuita en 48 horas, sin compromiso, preparada por un agente que conoce tu calle.</p><a class="lnk" href="/vender.html#valoracion">Pedir valoración →</a></div></div></section>`;
-  const contacto = d => `<aside><div class="sticky contact-card"><h2 style="font-size:18px;font-family:var(--font)">Contacta con ${esc(delMarca(d))}</h2><p class="small muted"><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> · ${esc(HORARIO_TXT)}</p><form class="form" data-demo="Mensaje enviado a ${esc(delMarca(d))}."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar</option><option>Valoración gratuita</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar</button></form></div></aside>`;
+  const contacto = d => `<aside><div class="sticky contact-card"><h2 style="font-size:18px;font-family:var(--font)">Contacta con ${esc(delMarca(d))}</h2><p class="small muted"><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> · ${esc(HORARIO_TXT)}</p><form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 36 horas."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar</option><option>Valoración gratuita</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar</button></form></div></aside>`;
   const otrasOficinas = d => `<div><h3>Otras delegaciones</h3>${D.delegaciones.filter(x => x.id !== d.id).map(x => `<a href="${ofiUrl(x)}">${esc(delMarca(x))} <span>${esc(x.ciudad)}</span></a>`).join('')}</div>`;
 
   // --- páginas de oficina: /inmobiliaria/{nombre-de-la-delegación}/ ---

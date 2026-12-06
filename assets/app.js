@@ -89,7 +89,7 @@
     $$('form[data-demo]').forEach(function (f) {
       f.addEventListener('submit', function (e) {
         e.preventDefault();
-        var msg = f.dataset.demo || 'Solicitud enviada. Te contactaremos en menos de 24 horas.';
+        var msg = f.dataset.demo || 'Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 36 horas.';
         f.innerHTML = '<div class="ok-msg">✓ ' + esc(msg) + '<br><span class="small">(Demostración: no se ha enviado ningún dato.)</span></div>';
       });
     });
@@ -170,15 +170,15 @@
   var pages = {};
 
   // ---------- INICIO (HTML ya pintado; el buscador lleva a las URLs limpias) ----------
-  var CATS = [['pisos', ['Piso', 'Ático', 'Dúplex', 'Estudio']], ['casas', ['Casa', 'Chalet', 'Adosado', 'Finca rústica']], ['oficinas', ['Oficina']], ['locales', ['Local', 'Nave']], ['terrenos', ['Terreno']], ['garajes', ['Garaje']], ['trasteros', ['Trastero']], ['edificios', ['Edificio']]];
+  var CATS = [['pisos', ['Piso', 'Ático', 'Dúplex', 'Estudio']], ['casas', ['Casa', 'Chalet', 'Adosado']], ['oficinas', ['Oficina']], ['locales', ['Local', 'Nave']], ['terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico']], ['garajes', ['Garaje']], ['trasteros', ['Trastero']], ['edificios', ['Edificio']]];
   // Las secciones que ve el visitante, como en los portales grandes.
   var SECC = [
-    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado', 'Finca rústica'], ''],
+    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado'], ''],
     ['garajes', 'Garajes', ['Garaje'], 'garajes'],
     ['trasteros', 'Trasteros', ['Trastero'], 'trasteros'],
     ['oficinas', 'Oficinas', ['Oficina'], 'oficinas'],
     ['locales', 'Locales o naves', ['Local', 'Nave'], 'locales'],
-    ['terrenos', 'Terrenos', ['Terreno'], 'terrenos'],
+    ['terrenos', 'Terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico'], 'terrenos'],
     ['edificios', 'Edificios', ['Edificio'], 'edificios']
   ];
   function seccion(k) { for (var i = 0; i < SECC.length; i++) if (SECC[i][0] === k) return SECC[i]; return null; }
@@ -186,13 +186,13 @@
   var ARBOL = [
     ['viviendas', 'Viviendas', [
       ['pisos', 'Todos los pisos', ['Piso', 'Ático', 'Dúplex', 'Estudio']],
-      ['casas', 'Todas las casas', ['Casa', 'Chalet', 'Adosado', 'Finca rústica']]
+      ['casas', 'Todas las casas', ['Casa', 'Chalet', 'Adosado']]
     ]],
     ['garajes', 'Garajes', [['garajes', 'Garajes', ['Garaje']]]],
     ['trasteros', 'Trasteros', [['trasteros', 'Trasteros', ['Trastero']]]],
     ['oficinas', 'Oficinas', [['oficinas', 'Oficinas', ['Oficina']]]],
     ['locales', 'Locales o naves', [['locales', 'Locales o naves', ['Local', 'Nave']]]],
-    ['terrenos', 'Terrenos', [['terrenos', 'Terrenos', ['Terreno']]]],
+    ['terrenos', 'Terrenos', [['terrenos', 'Terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico']]]],
     ['edificios', 'Edificios', [['edificios', 'Edificios', ['Edificio']]]]
   ];
   // Qué tipos concretos representa un valor de filtro ('' = todos)
@@ -206,7 +206,7 @@
     }
     return v.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
   }
-  var PLURAL = { 'Piso': 'pisos', 'Ático': 'áticos', 'Dúplex': 'dúplex', 'Estudio': 'estudios', 'Casa': 'casas', 'Chalet': 'chalets', 'Adosado': 'adosados', 'Finca rústica': 'fincas rústicas', 'Local': 'locales', 'Nave': 'naves', 'Oficina': 'oficinas', 'Terreno': 'terrenos', 'Garaje': 'garajes', 'Trastero': 'trasteros', 'Edificio': 'edificios' };
+  var PLURAL = { 'Piso': 'pisos', 'Ático': 'áticos', 'Dúplex': 'dúplex', 'Estudio': 'estudios', 'Casa': 'casas', 'Chalet': 'chalets', 'Adosado': 'adosados', 'Local': 'locales', 'Nave': 'naves', 'Oficina': 'oficinas', 'Solar': 'solares', 'Terreno edificable': 'terrenos edificables', 'Terreno rústico': 'terrenos rústicos', 'Garaje': 'garajes', 'Trastero': 'trasteros', 'Edificio': 'edificios' };
   // Cómo se llama en un titular lo que hay seleccionado
   function nombreTipos(v, n) {
     var t = tiposDe(v);
@@ -502,6 +502,12 @@
         h += '<button ' + (pg === pages ? 'disabled' : '') + ' data-p="' + (pg + 1) + '">›</button>';
       }
       $('#pager').innerHTML = h;
+      var bot = $('#alerta-fin-btn');
+      if (bot) {
+        bot.href = urlAlerta();
+        bot.textContent = 'Avisadme cuando entren ' + nombreTipos(st.tipo, 2) +
+          (st.op === 'alquiler' ? ' en alquiler' : ' en venta') + (st.q ? ' en ' + st.q : ' en toda España');
+      }
       paintFavs();
     }
     function set(k, v) { st[k] = v; if (k !== 'pag') st.pag = '1'; syncUI(); render(); }
@@ -519,7 +525,7 @@
     $('#f-reset').onclick = function () { st = { op: st.op, q: '', tipo: 'cat:viviendas', min: '', max: '', hab: '', banos: '', m2: '', m2max: '', cons: '', planta: '', energia: '', pub: '', orden: 'recientes', pag: '1', vista: st.vista, extras: '' }; syncUI(); render(); };
     $('#f-open').onclick = function () { $('.filters').classList.add('open'); };
     $('#f-close').onclick = function () { $('.filters').classList.remove('open'); };
-    $('#f-alert').onclick = function () {
+    function urlAlerta() {
       var par = ['op=' + encodeURIComponent(st.op || 'venta')];
       if (st.tipo) par.push('tipo=' + encodeURIComponent(st.tipo));
       if (st.max) par.push('max=' + encodeURIComponent(st.max));
@@ -528,8 +534,9 @@
       if (st.m2) par.push('m2=' + encodeURIComponent(st.m2));
       if (st.extras) par.push('extras=' + encodeURIComponent(st.extras));
       if (st.q) par.push('ciudad=' + encodeURIComponent(st.q));
-      location.href = '/alertas.html?' + par.join('&');
-    };
+      return '/alertas.html?' + par.join('&');
+    }
+    $('#f-alert').onclick = function () { location.href = urlAlerta(); };
 
     // ---- buscar escribiendo como se habla (sin IA: reglas) ----
     function interpretar(txt) {
@@ -544,14 +551,15 @@
       else if (/\bcompr|\bventa|\bvender/.test(t)) out.op = 'venta';
       // tipo
       var TIPOS = [['atico', 'Ático'], ['duplex', 'Dúplex'], ['estudio', 'Estudio'], ['chalet', 'Chalet'], ['adosado', 'Adosado'],
-                   ['finca', 'Finca rústica'], ['casa', 'Casa'], ['piso', 'Piso'], ['local', 'Local'], ['oficina', 'Oficina'],
-                   ['terreno', 'Terreno'], ['parcela', 'Terreno'], ['garaje', 'Garaje'], ['plaza de garaje', 'Garaje']];
+                   ['finca', 'Terreno rústico'], ['casa', 'Casa'], ['piso', 'Piso'], ['local', 'Local'], ['oficina', 'Oficina'],
+                   ['solar', 'Solar'], ['terreno rustico', 'Terreno rústico'], ['terreno edificable', 'Terreno edificable'],
+                   ['terreno', 'cat:terrenos'], ['parcela', 'cat:terrenos'], ['garaje', 'Garaje'], ['plaza de garaje', 'Garaje']];
       var mejorTipo = null, posTipo = 1e9;
       TIPOS.forEach(function (x) {
         var m = t.match(new RegExp('\\b' + x[0]));
         if (m && m.index < posTipo) { posTipo = m.index; mejorTipo = x; }
       });
-      if (mejorTipo) { out.tipo = mejorTipo[1]; dicho.push(mejorTipo[1].toLowerCase()); }
+      if (mejorTipo) { out.tipo = mejorTipo[1]; dicho.push(nombreTipos(mejorTipo[1], 2)); }
       // sitio: primero barrios, luego ciudades y provincias
       var zonas = [];
       DISP.forEach(function (p) { if (zonas.indexOf(p.zona) < 0) zonas.push(p.zona); });
@@ -685,11 +693,11 @@
   // ---------- ALERTAS POR WHATSAPP (/alertas.html) ----------
   var N8N = 'https://n8n.alboreda.com/webhook';
   var AL_TIPOS = [
-    ['Piso', 'Piso, ático o dúplex'],
-    ['Casa', 'Casa o chalet'],
-    ['Local', 'Local u oficina'],
-    ['Terreno', 'Terreno o finca'],
-    ['Garaje', 'Garaje']
+    ['Piso', 'Piso, ático o dúplex', ['Piso', 'Ático', 'Dúplex', 'Estudio']],
+    ['Casa', 'Casa o chalet', ['Casa', 'Chalet', 'Adosado']],
+    ['Local', 'Local u oficina', ['Local', 'Nave', 'Oficina', 'Edificio']],
+    ['Terreno', 'Terreno, solar o finca', ['Solar', 'Terreno edificable', 'Terreno rústico']],
+    ['Garaje', 'Garaje', ['Garaje', 'Trastero']]
   ];
 
   pages.alertas = function () {
@@ -768,8 +776,9 @@
     pintaZonas(primera);
     if (q.zona) $$('.b-zonas input', primera).forEach(function (i) { if (i.value === q.zona) i.checked = true; });
     if (q.tipo) {
-      var pedidos = q.tipo.replace('cat:pisos', 'Piso').replace('cat:casas', 'Casa').replace('cat:locales', 'Local').replace('cat:terrenos', 'Terreno').replace('cat:garajes', 'Garaje').split(',');
-      $$('.b-tipos input', primera).forEach(function (i) { if (pedidos.indexOf(i.value) >= 0) i.checked = true; });
+      var pedidos = tiposDe(q.tipo) || [];
+      var grupos = AL_TIPOS.filter(function (t) { return t[2].some(function (x) { return pedidos.indexOf(x) >= 0; }); }).map(function (t) { return t[0]; });
+      $$('.b-tipos input', primera).forEach(function (i) { if (grupos.indexOf(i.value) >= 0) i.checked = true; });
     }
     if (q.max) primera.querySelector('.b-max').value = q.max;
     if (q.min) primera.querySelector('.b-min').value = q.min;
@@ -913,39 +922,6 @@
 
 
   // ---------- PEDIR VISITA (ficha de inmueble) ----------
-  function pedirVisita() {
-    var cajaD = $('#v-dias'); if (!cajaD) return;
-    var wa = $('#wa-ficha'); if (!wa) return;
-    var HORAS = ['10:00', '11:30', '13:00', '17:00', '18:30'];
-    var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-    var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-    var dias = [], d = new Date(); d.setHours(0, 0, 0, 0);
-    while (dias.length < 6) {
-      d.setDate(d.getDate() + 1);
-      if (d.getDay() !== 0) dias.push(new Date(d));
-    }
-    var elegido = { dia: null, hora: null };
-    cajaD.innerHTML = dias.map(function (x, i) {
-      return '<button type="button" data-i="' + i + '"><b>' + DIAS[x.getDay()].slice(0, 3) + '</b><span>' + x.getDate() + '</span></button>';
-    }).join('');
-    $('#v-horas').innerHTML = HORAS.map(function (h) { return '<button type="button" data-h="' + h + '">' + h + '</button>'; }).join('');
-
-    function pinta() {
-      $$('#v-dias button').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === elegido.dia); });
-      $$('#v-horas button').forEach(function (b) { b.classList.toggle('on', b.dataset.h === elegido.hora); });
-      var btn = $('#v-pedir');
-      if (elegido.dia === null || !elegido.hora) { btn.hidden = true; return; }
-      var x = dias[elegido.dia];
-      var cuando = DIAS[x.getDay()] + ' ' + x.getDate() + ' de ' + MES[x.getMonth()] + ' a las ' + elegido.hora;
-      var txt = 'Hola, me gustaría ver el inmueble ' + wa.dataset.ref + ' (' + wa.dataset.titulo + ').\n\n¿Podría ser el ' + cuando + '?\n' + wa.dataset.url;
-      btn.hidden = false;
-      btn.href = 'https://wa.me/' + wa.dataset.tel + '?text=' + encodeURIComponent(txt);
-      btn.target = '_blank'; btn.rel = 'noopener';
-      btn.textContent = 'Pedir visita el ' + cuando.replace(' de ' + MES[x.getMonth()], '');
-    }
-    cajaD.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; elegido.dia = +b.dataset.i; pinta(); };
-    $('#v-horas').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; elegido.hora = b.dataset.h; pinta(); };
-  }
 
   // ---------- arranque ----------
   function boot() {
@@ -953,7 +929,7 @@
     var bg = $('.burger'); if (bg) bg.onclick = function () { $('header.site').classList.toggle('open'); };
     if (pages[page]) pages[page]();
     buscadorCaja();
-    paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps(); tasador(); pedirVisita();
+    paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps(); tasador();
     var sh = $('[data-share]'); if (sh) sh.onclick = function () { if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(function () {}); else { if (navigator.clipboard) navigator.clipboard.writeText(location.href); toast('Enlace copiado'); } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

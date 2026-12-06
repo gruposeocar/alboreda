@@ -551,16 +551,6 @@ section.block.dark { background: var(--ink); }
 
 
 /* --- Pedir visita desde la ficha --- */
-.visita { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.visita h3 { font-size: 16px; margin: 0 0 2px; }
-.visita .dias, .visita .horas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.visita .dias button { flex: 1 1 42px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; }
-.visita .dias button b { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.visita .dias button span { font-size: 16px; font-weight: 600; }
-.visita .horas button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 9px 14px; font-size: 14px; cursor: pointer; min-height: 44px; }
-.visita .dias button.on, .visita .horas button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-.visita .dias button.on b { color: rgba(255,255,255,.75); }
-.visita .btn.block { margin-top: 12px; }
 
 
 /* --- Móvil: nada se sale de la pantalla --- */
