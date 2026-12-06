@@ -30,6 +30,11 @@ const ciudadesJS = () => D.ciudades.map(c => [c.ciudad, c.slug, c.provincia]);
 const slug = D.slugify;
 const img = (id, w) => D.img(id, w);
 const srcset = id => `${img(id, 480)} 480w, ${img(id, 960)} 960w`;
+const avifset = id => srcset(id).replace(/\.webp/g, '.avif');
+// <picture> con AVIF delante: ~30% menos de bytes en los navegadores que lo soportan
+function picture(id, attrs, sizes, w, h) {
+  return `<picture><source type="image/avif" srcset="${avifset(id)}" sizes="${sizes}"><img ${attrs} src="${img(id, 480)}" srcset="${srcset(id)}" sizes="${sizes}" width="${w}" height="${h}"></picture>`;
+}
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 const plural = (n, s, p) => n === 1 ? s : p;
 function antiguedad(fecha) {
@@ -90,7 +95,8 @@ CATS.forEach(cat => cat.ops.forEach(op => {
   const all = disp.filter(p => p.op === op && cat.tipos.includes(p.tipo));
   D.ciudades.forEach(c => {
     const l = all.filter(p => p.ciudad === c.ciudad);
-    if (cat.core || l.length) ZONAS.set(zkey(cat, op, c.ciudad), l);
+    // sin anuncios no se genera la página: nada de páginas vacías
+    if (l.length >= (CFG.minimoGenerar || 1)) ZONAS.set(zkey(cat, op, c.ciudad), l);
     const porZona = {}; l.forEach(p => { (porZona[p.zona] = porZona[p.zona] || []).push(p); });
     Object.keys(porZona).forEach(z => { if (porZona[z].length >= CFG.minimoBarrio) ZONAS.set(zkey(cat, op, c.ciudad, z), porZona[z]); });
   });
@@ -102,7 +108,7 @@ const countCiudad = (cat, op, ciudad) => (ZONAS.get(zkey(cat, op, ciudad)) || []
 // ---------------- componentes HTML ----------------
 const LOGO = '';
 function header(active) {
-  const links = [['/pisos-en-venta/', 'Comprar', 'comprar'], ['/pisos-en-alquiler/', 'Alquilar', 'alquilar'], ['/vender.html', 'Vender', 'vender'], ['/inmobiliaria/', 'Delegaciones', 'inmobiliarias']];
+  const links = [['/comprar/', 'Comprar', 'comprar'], ['/alquilar/', 'Alquilar', 'alquilar'], ['/vender.html', 'Vender', 'vender'], ['/inmobiliaria/', 'Delegaciones', 'inmobiliarias']];
   return '<div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div>' +
     '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda</span></a>' +
     '<nav class="main" aria-label="Principal">' + links.map(l => `<a href="${l[0]}"${l[2] === active ? ' class="on" aria-current="page"' : ''}>${l[1]}</a>`).join('') + '</nav>' +
@@ -142,13 +148,13 @@ const altTxt = (p, i) => `${p.tipo} ${OPS[p.op].txt} en ${p.zona}, ${p.ciudad}${
 const favBtn = p => `<button class="fav" data-ref="${p.ref}" aria-label="Guardar en favoritos">♡</button>`;
 function pcard(p) {
   const d = DEL[AG[p.agente].delegacion];
-  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph"><img loading="lazy" decoding="async" src="${img(p.fotos[0], 480)}" srcset="${srcset(p.fotos[0])}" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="${esc(altTxt(p))}"><div class="badges">${badges(p)}</div></a>` +
+  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}</div></a>` +
     `<div class="bd"><div class="price">${precioTxt(p)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(p.titulo)}</a></h3><div class="feats">${feats(p)}</div>` +
     `<div class="agent-mini"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div></div></article>`;
 }
 function lcard(p, eager) {
   const d = DEL[AG[p.agente].delegacion];
-  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph"><img ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${img(p.fotos[0], 480)}" srcset="${srcset(p.fotos[0])}" sizes="(max-width:900px) 100vw, 330px" width="480" height="360" alt="${esc(altTxt(p))}"><div class="badges">${badges(p)}</div></a>` +
+  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:900px) 100vw, 330px', 480, 360)}<div class="badges">${badges(p)}</div></a>` +
     `<div class="bd"><div class="price">${precioTxt(p)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(p.titulo)}</a></h3><div class="feats">${feats(p)}</div>` +
     `<p class="ex">${esc(p.descripcion.slice(0, 2).join(' '))}</p>` +
     `<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div><a class="btn sm ghost" href="${p.url}#contacto">Contactar</a></div></div></article>`;
@@ -199,7 +205,7 @@ ${o.prev ? `<link rel="prev" href="${SITE}${o.prev}">` : ''}${o.next ? `<link re
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fuentes/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 ${o.preload ? `<link rel="preload" as="image" href="${o.preload}" fetchpriority="high">` : ''}
-<link rel="stylesheet" href="/assets/styles.css">
+${cssTag()}
 <script src="/assets/app.js" defer></script>
 ${ld}
 </head>
@@ -280,6 +286,12 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
   const S = statsDe(list, op);
   const del = c ? DEL_DE_CIUDAD[c.ciudad] : null;
   const indexable = list.length >= CFG.minimoIndexable;
+  // zona con poco stock: se genera, pero no entra en el índice y se ofrece la zona de arriba
+  const arriba = level === 'barrio' ? [[`${cat.Pl} ${OPS[op].txt} en ${c.ciudad}`, urlCiudad(cat, op, c.ciudad)]]
+    : level === 'ciudad' ? [[`${cat.Pl} ${OPS[op].txt} en ${c.provincia}`, provConPagina(c.provincia) ? base(cat, op) + provSlug(c.provincia) + '/' : null], [`${cat.Pl} ${OPS[op].txt} en toda España`, base(cat, op)]]
+    : level === 'prov' ? [[`${cat.Pl} ${OPS[op].txt} en toda España`, base(cat, op)]] : [];
+  const pocoStock = !indexable && list.length ? `<p class="aviso-pocos">Por ahora solo tenemos ${list.length} ${plural(list.length, 'anuncio', 'anuncios')} de ${esc(cat.pl)} ${OPS[op].txt} en ${esc(lugarCorto)}. ` +
+    arriba.filter(x => x[1]).map(x => `<a href="${x[1]}">${esc(x[0])}</a>`).join(' · ') + '</p>' : '';
 
   // enlaces de navegación entre tipos (misma ciudad)
   const tiposNav = level === 'ciudad' || level === 'barrio' ? '<div class="chips-nav">' + CATS.flatMap(k => k.ops.map(o => [k, o])).map(([k, o]) => {
@@ -369,7 +381,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
 <div class="land-head"><div><h1>${esc(h1)}${pg > 1 ? ` <span class="muted" style="font-weight:500">· página ${pg}</span>` : ''}</h1><p class="muted">${sub}</p></div><a class="btn ghost sm" href="/inmuebles.html?${searchQ}" rel="nofollow">⚙ Más filtros y mapa</a></div>
 ${buscadorHTML(cat, op, c, level)}
 ${tiposNav}
-<div class="land-grid"><main>${listHTML}${pager}</main><div class="land-side">${delBox}</div></div>
+<div class="land-grid"><main>${pocoStock}${listHTML}${pager}</main><div class="land-side">${delBox}</div></div>
 ${pg === 1 ? contenido : ''}${alertaBox}${pg === 1 ? barriosNav : ''}${rel}</div>`;
     const ld = [crumbsLD(crumbs), slice.length ? { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: S.n, itemListElement: slice.map((p, i) => ({ '@type': 'ListItem', position: (pg - 1) * CFG.porPagina + i + 1, url: SITE + p.url, name: p.titulo })) } : null, pg === 1 ? faqLD(faq) : null];
     const title = `${h1}${pg > 1 ? ' · Página ' + pg : ''}${S.n ? ` · ${S.n} ${plural(S.n, 'anuncio', 'anuncios')} desde ${eur(S.min)}` : ''} | Alboreda`;
@@ -441,7 +453,7 @@ function buildFichas() {
     const ucity = urlCiudad(cat, p.op, p.ciudad);
     const body = `<div class="wrap">${crumbsHTML(cr)}
 ${vendido ? `<div class="sold-banner"><b>Este inmueble ya se ha ${p.estado === 'Vendido' ? 'vendido' : 'alquilado'}.</b> Te mostramos opciones parecidas en ${esc(p.ciudad)}. ${ucity ? `<a href="${ucity}">Ver todos los ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div>` : ''}
-<div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'>${p.fotos.slice(0, 5).map((f, i) => `<img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i))}">`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
+<div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'>${p.fotos.slice(0, 5).map((f, i) => `<picture><source type="image/avif" srcset="${avifset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}"><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
 <div class="detail"><div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vendido ? `<span class="tag dark">${p.estado}</span>` : badges(p)}<span class="tag blue">${p.op === 'venta' ? 'En venta' : 'En alquiler'}</span></div>
 <h1>${esc(p.titulo)}</h1><p class="muted" style="margin:0 0 10px">📍 ${ub(p)}</p>
@@ -617,6 +629,64 @@ const ROOT_PAGES = {
 function mediana(a) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); }
 function eurM2(list) { return mediana(list.filter(p => p.m2 > 0).map(p => Math.round(p.precio / p.m2))); }
 
+// ---------------- hubs de operación (/comprar/ y /alquilar/) ----------------
+function buildHubs() {
+  [['venta', 'comprar'], ['alquiler', 'alquilar']].forEach(([op, slugOp]) => {
+    const url = '/' + slugOp + '/';
+    const total = disp.filter(p => p.op === op).length;
+    const cats = CATS.filter(k => k.ops.includes(op)).map(k => {
+      const n = disp.filter(p => p.op === op && k.tipos.includes(p.tipo)).length;
+      return { k, n };
+    }).filter(x => x.n).sort((a, b) => b.n - a.n);
+    const tarjetas = '<div class="grid g3 hub-cats">' + cats.map(({ k, n }) =>
+      `<a class="hub-cat" href="${base(k, op)}"><b>${k.Pl} ${OPS[op].txt}</b><span>${n} ${plural(n, 'anuncio', 'anuncios')}</span></a>`).join('') + '</div>';
+
+    const ciudades = D.ciudades.map(c => {
+      const n = disp.filter(p => p.op === op && p.ciudad === c.ciudad).length;
+      const u = CATS.filter(k => k.ops.includes(op)).map(k => urlCiudad(k, op, c.ciudad)).filter(Boolean)[0];
+      return { c, n, u };
+    }).filter(x => x.n && x.u).sort((a, b) => b.n - a.n).slice(0, 16);
+    const zonas = '<div class="geo-index"><div>' +
+      ciudades.map(x => `<a href="${x.u}">${esc(x.c.ciudad)} <span>${x.n}</span></a>`).join('') + '</div></div>';
+
+    const dels = D.delegaciones.map(d => `<a href="${ofiUrl(d)}">${esc(delNombre(d))}</a>`).join('');
+    const faq = op === 'venta' ? [
+      ['¿Cuánto cuesta comprar con Alboreda?', 'Al comprador no le cobramos honorarios: nuestros honorarios los paga quien vende. Lo que sí pagas son los gastos propios de la compra (impuestos, notaría, registro y, si la hay, la hipoteca).'],
+      ['¿Puedo ver un inmueble el mismo día?', `Depende de la agenda del propietario y del agente, pero lo normal es cerrar la visita en 24 o 48 horas. Escríbenos por el formulario de la ficha o llámanos al <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a>.`],
+      ['¿Me ayudáis con la hipoteca?', 'Sí. Tu agente te dice desde el principio qué cuota aproximada te queda y te pone en contacto con el banco o con el intermediario que mejor encaje con tu caso. No cobramos nada por eso.'],
+      ['No encuentro nada de lo que busco. ¿Qué hago?', `Crea una <a href="/alertas.html?op=${op}">alerta</a>: nos dices qué buscas y te avisamos en cuanto entra algo que encaje, normalmente antes de que salga en los portales.`]
+    ] : [
+      ['¿Qué papeles me van a pedir para alquilar?', 'Lo habitual: DNI o NIE, las últimas nóminas o la declaración de la renta si eres autónomo, y el contrato de trabajo. El propietario decide qué garantías pide, y nosotros te lo decimos antes de que visites nada.'],
+      ['¿Hay que pagar honorarios por alquilar?', 'Desde la ley de vivienda de 2023, los honorarios de intermediación en el alquiler de vivienda los paga el propietario. Tú pagas la fianza y, si la hay, la garantía adicional que marque el contrato.'],
+      ['¿Admitís mascotas?', 'Depende de cada propietario. En el buscador puedes filtrar por «admite mascotas» para ver solo los que sí.'],
+      ['No encuentro nada de lo que busco. ¿Qué hago?', `Crea una <a href="/alertas.html?op=${op}">alerta</a>: nos dices qué buscas y te avisamos en cuanto entra algo que encaje, normalmente antes de que salga en los portales.`]
+    ];
+
+    const h1 = op === 'venta' ? 'Comprar vivienda, locales, garajes y terrenos' : 'Alquilar vivienda, locales y garajes';
+    const intro = op === 'venta'
+      ? `Comprar casa no es una operación: es una mudanza, un colegio nuevo, una hipoteca que dura veinte años. Por eso empezamos por lo que de verdad necesitas y no por lo que tenemos en cartera. Ahora mismo tenemos ${total} ${plural(total, 'inmueble', 'inmuebles')} en venta.`
+      : `Un alquiler bien hecho es el que no da problemas ni al que entra ni al que deja su casa. Miramos las garantías, explicamos el contrato y acompañamos la entrega. Ahora mismo tenemos ${total} ${plural(total, 'inmueble', 'inmuebles')} en alquiler.`;
+
+    const body = `<div class="wrap landing">${crumbsHTML([['Inicio', '/'], [op === 'venta' ? 'Comprar' : 'Alquilar', null]])}
+<div class="land-head"><div><h1>${esc(h1)}</h1><p class="muted">${intro}</p></div></div>
+${buscadorHTML({ key: 'hub', tipos: ['Piso'], Pl: 'Inmuebles', pl: 'inmuebles', sing: 'inmueble' }, op, null, 'hub')}
+<h2 style="margin-top:34px">Qué puedes ${op === 'venta' ? 'comprar' : 'alquilar'}</h2>
+${tarjetas}
+<h2 style="margin-top:34px">Por ciudad</h2>
+${zonas}
+<section class="alerta-box"><div><h2>¿No has encontrado lo que buscabas?</h2><p>Seguimos buscándolo por ti. Guardamos tu búsqueda y, en cuanto entre algo que encaje, te lo mandamos por WhatsApp o por email.</p></div><a class="btn" href="/alertas.html?op=${op}">Crear una alerta</a></section>
+<section class="panel"><h2>Preguntas frecuentes</h2>${faqHTML(faq)}</section>
+<section class="related"><div><h3>Nuestras delegaciones</h3>${dels}</div></section>
+</div>`;
+    const title = (op === 'venta' ? 'Comprar casa, piso o local' : 'Alquilar piso, casa o local') + ` · ${total} anuncios | Alboreda`;
+    const desc = op === 'venta'
+      ? `${total} inmuebles en venta con Alboreda Inmobiliaria: pisos, casas, locales, garajes y terrenos en Galicia, Asturias y toda España. Tu agente te acompaña hasta la firma.`
+      : `${total} inmuebles en alquiler con Alboreda Inmobiliaria: pisos, casas, locales y garajes. Contratos claros y acompañamiento en la entrega.`;
+    write(url, page({ path: url, title, desc, robots: robots(true), body, ld: [crumbsLD([['Inicio', '/'], [op === 'venta' ? 'Comprar' : 'Alquilar', url]]), faqLD(faq)].filter(Boolean), nav: slugOp, pageType: 'hub' }));
+    sitemap.paginas.push({ loc: url, lastmod: HOY, prio: '0.9' });
+  });
+}
+
 function buildPrecios() {
   const ciudades = D.ciudades.filter(c => disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta').length >= 4);
   const fila = c => {
@@ -696,6 +766,7 @@ function buildRoot() {
     let h = fs.readFileSync(file, 'utf8');
     h = h.replace(/<!--header-->[\s\S]*?<!--\/header-->|<div id="site-header"><\/div>/, '<!--header-->' + header(cfg.nav) + '<!--/header-->');
     h = h.replace(/<!--footer-->[\s\S]*?<!--\/footer-->|<div id="site-footer"><\/div>/, '<!--footer-->' + footer() + '<!--/footer-->');
+    h = h.replace(/<!--css-->[\s\S]*?<!--\/css-->|<link rel="stylesheet" href="\/assets\/styles\.css">/, cssTag());
     h = h.replace(/<meta name="googlebot"[^>]*>\n?/, '');
     if (!cfg.stub) h = h.replace(/<meta name="robots" content="[^"]*">/, `<meta name="robots" content="${robots(cfg.idx)}">`);
     if (!cfg.stub) h = h.replace(/<link rel="canonical"[^>]*>\n?/, '');
@@ -704,6 +775,11 @@ function buildRoot() {
     if (f === 'vender.html') {
       h = h.replace(/<select id="v-ciudad">[\s\S]*?<\/select>/, '<select id="v-ciudad">' + D.ciudades.map(c => '<option>' + esc(c.ciudad) + '</option>').join('') + '</select>');
       h = h.replace(/<div class="grid" id="v-agentes">[\s\S]*?<\/div><!--\/vag-->|<div class="grid" id="v-agentes"><\/div>/, '<div class="grid" id="v-agentes">' + D.agentes.slice().sort((a, b) => b.ventas12m - a.ventas12m).slice(0, 3).map(acard).join('') + '</div><!--/vag-->');
+    }
+    const heroImg = (h.match(/--hero-img:url\('([^']+)'\)/) || [])[1];
+    if (heroImg) {
+      h = h.replace(/<link rel="preload" as="image"[^>]*>\n?/, '');
+      h = h.replace('<!--css-->', `<link rel="preload" as="image" href="${heroImg.replace('.webp', '.avif')}" type="image/avif" fetchpriority="high">\n<!--css-->`);
     }
     if (f === 'index.html') {
       const dest = disp.filter(p => p.exclusiva && p.op === 'venta' && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);
@@ -724,6 +800,78 @@ function buildRoot() {
 }
 
 // ---------------- sitemaps y robots ----------------
+let CRIT = '';
+function cssTag() {
+  // La hoja va minificada y bloqueando: a 8 KB comprimidos tarda menos que
+  // el salto visual que deja un crítico incompleto en 800 páginas distintas.
+  return '<!--css--><link rel="stylesheet" href="/assets/styles.css"><!--/css-->';
+}
+// ---------------- CSS: se minifica en el build ----------------
+function minCSS(css) {
+  const str = [];
+  // apartamos cadenas y url() para no tocarlas
+  css = css.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\([^)]*\)/g, m => { str.push(m); return '\u0000' + (str.length - 1) + '\u0000'; });
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '')          // comentarios
+    .replace(/\s+/g, ' ')                              // espacios
+    .replace(/\s*([{}:;,>~+])\s*/g, '$1')              // alrededor de los símbolos
+    .replace(/;}/g, '}')                               // punto y coma sobrante
+    .replace(/\breturn\b/g, 'return')
+    .replace(/ ?!important/g, '!important')
+    .replace(/:(hover|focus|active|first-child|last-child|nth-child|not|is|where|before|after|placeholder|root|visited|disabled|checked|indeterminate|has|any-link|target|empty|only-child|first-of-type|last-of-type|nth-of-type|lang|dir|webkit-[a-z-]+|-moz-[a-z-]+)/g, ':$1')
+    .trim();
+  // los paréntesis de media y de las funciones piden un espacio antes
+  css = css.replace(/@media([^{]*)/g, (m, q) => '@media ' + q.trim());
+  return css.replace(/\u0000(\d+)\u0000/g, (m, i) => str[+i]);
+}
+// Reglas que se ven antes de bajar: van en línea en el <head> para pintar sin esperar a la hoja
+const CRITICO = [':root', '*', 'html', 'body', 'a', 'img', 'picture', 'h1', 'h2', 'h3', 'p',
+  '.wrap', '.btn', '.demo-bar', 'header.site', '.logo', 'nav.main', '.burger', '.head-cta',
+  '.hero', '.searchbox', '.tabs', '.field', '.land-head', '.crumbs', '.muted', '.lead',
+  '.list', '.lcard', '.pcard', '.badges', '.fav', '.alerta-cta', '.ia-form', '.sec-head', '.filters'];
+function troceaCSS(css) {
+  const out = []; let i = 0;
+  while (i < css.length) {
+    const ini = css.indexOf('{', i);
+    if (ini < 0) break;
+    const sel = css.slice(i, ini).trim();
+    if (sel.startsWith('@media') || sel.startsWith('@supports')) {
+      let n = 1, j = ini + 1;
+      while (j < css.length && n) { if (css[j] === '{') n++; else if (css[j] === '}') n--; j++; }
+      out.push({ at: sel, hijos: troceaCSS(css.slice(ini + 1, j - 1)) });
+      i = j;
+    } else {
+      const fin = css.indexOf('}', ini);
+      out.push({ sel, cuerpo: css.slice(ini + 1, fin) });
+      i = fin + 1;
+    }
+  }
+  return out;
+}
+function esCritico(sel) {
+  return sel.split(',').some(s => {
+    s = s.trim();
+    return CRITICO.some(c => s === c || s.startsWith(c + ' ') || s.startsWith(c + ':') || s.startsWith(c + '.') || s.startsWith(c + '[') || s.startsWith(c + '>'));
+  });
+}
+function pintaCSS(nodos, soloCriticos) {
+  return nodos.map(n => {
+    if (n.at) {
+      const dentro = pintaCSS(n.hijos, soloCriticos);
+      return dentro ? n.at + '{' + dentro + '}' : '';
+    }
+    if (n.sel.startsWith('@font-face') || n.sel.startsWith('@keyframes')) return soloCriticos ? '' : n.sel + '{' + n.cuerpo + '}';
+    if (soloCriticos && !esCritico(n.sel)) return '';
+    return n.sel + '{' + n.cuerpo + '}';
+  }).join('');
+}
+function buildCSS() {
+  const src = fs.readFileSync(path.join(ROOT, 'assets', 'styles.src.css'), 'utf8');
+  const out = minCSS(src);
+  fs.writeFileSync(path.join(ROOT, 'assets', 'styles.css'), out + '\n');
+  CRIT = pintaCSS(troceaCSS(out), true);
+  console.log(`CSS ${(src.length / 1024).toFixed(1)} KB → ${(out.length / 1024).toFixed(1)} KB · crítico en línea ${(CRIT.length / 1024).toFixed(1)} KB`);
+}
+
 function buildSitemaps() {
   const xml = (items, withImg) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${withImg ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : ''}>\n` +
     items.map(i => `  <url><loc>${SITE}${i.loc}</loc><lastmod>${i.lastmod}</lastmod><priority>${i.prio}</priority>${i.img ? `<image:image><image:loc>${i.img}</image:loc></image:image>` : ''}</url>`).join('\n') + '\n</urlset>\n';
@@ -780,6 +928,8 @@ buildLandings();
 buildFichas();
 buildAgentes();
 buildInmobiliarias();
+buildCSS();
+buildHubs();
 buildPrecios();
 buildRoot();
 buildSitemaps();
