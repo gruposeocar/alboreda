@@ -125,7 +125,7 @@ function footer() {
     '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda</span></a><p style="margin-top:14px;max-width:320px">Donde empieza tu casa. Compramos, vendemos y alquilamos vivienda en toda España, con delegaciones propias y la misma forma de trabajar en todas ellas.</p></div>' +
     '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/precio-vivienda/">Precio de la vivienda</a><a href="/alertas.html">Crear una alerta</a></div>' +
     '<div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a></div>' +
-    '<div><h4>Alboreda</h4><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
+    '<div><h4>Alboreda</h4><a href="/guias/">Guías</a><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
     '<div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · Praza das Atochas 10, 15001 A Coruña</span><span>Aviso legal · Privacidad · Cookies</span></div></div></footer>';
 }
 function av(a, cls) { return `<span class="av ${cls || ''}" style="background:${a.color}">${esc(a.iniciales)}${a.verificado ? '<i class="ver" title="Agente verificado">✓</i>' : ''}</span>`; }
@@ -145,7 +145,7 @@ function badges(p) {
 }
 const precioTxt = p => eur(p.precio) + (p.op === 'alquiler' ? '<small>/mes</small>' : '');
 const altTxt = (p, i) => `${p.tipo} ${OPS[p.op].txt} en ${p.zona}, ${p.ciudad}${i ? ' – foto ' + (i + 1) : ''}`;
-const favBtn = p => `<button class="fav" data-ref="${p.ref}" aria-label="Guardar en favoritos">♡</button>`;
+const favBtn = p => `<button class="fav" data-ref="${p.ref}" data-precio="${p.precio}" aria-label="Guardar en favoritos">♡</button>`;
 function pcard(p) {
   const d = DEL[AG[p.agente].delegacion];
   return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}</div></a>` +
@@ -470,7 +470,7 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
 <form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${a.tel.replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" id="wa-ficha" data-ref="${p.ref}" data-titulo="${esc(p.titulo)}" data-url="${SITE}${p.url}" data-tel="34${TEL.replace(/ /g, '')}" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
 <div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
-<div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn ghost sm" style="flex:1" data-share>Compartir</button></div></div></aside></div>
+<div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" data-precio="${p.precio}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn ghost sm" style="flex:1" data-share>Compartir</button></div></div></aside></div>
 <section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(pcard).join('')}</div></section>
 <div style="height:60px"></div></div>
 <div class="lightbox" id="lightbox"><button class="x" aria-label="Cerrar">✕</button><button class="prev" aria-label="Anterior">‹</button><img alt=""><button class="next" aria-label="Siguiente">›</button><span class="cnt"></span></div>`;
@@ -872,6 +872,95 @@ function buildCSS() {
   console.log(`CSS ${(src.length / 1024).toFixed(1)} KB → ${(out.length / 1024).toFixed(1)} KB · crítico en línea ${(CRIT.length / 1024).toFixed(1)} KB`);
 }
 
+// ---------------- guías (/guias/) ----------------
+function md(t) {
+  const esc0 = x => x.replace(/&(?![a-z#]+;)/g, '&amp;');
+  const linea = x => esc0(x)
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(?<![a-zA-Z0-9<"/])_([^_]+)_(?![a-zA-Z0-9])/g, '<em>$1</em>');
+  const out = []; let lista = null, tabla = null;
+  const cierra = () => { if (lista) { out.push('</' + lista + '>'); lista = null; } if (tabla) { out.push('</tbody></table></div>'); tabla = null; } };
+  t.split('\n').forEach(l => {
+    const r = l.trim();
+    if (!r) { cierra(); return; }
+    if (/^### /.test(r)) { cierra(); return out.push('<h3>' + linea(r.slice(4)) + '</h3>'); }
+    if (/^## /.test(r)) { cierra(); return out.push('<h2>' + linea(r.slice(3)) + '</h2>'); }
+    if (/^> /.test(r)) { cierra(); return out.push('<blockquote>' + linea(r.slice(2)) + '</blockquote>'); }
+    if (/^\|/.test(r)) {
+      const celdas = r.split('|').slice(1, -1).map(x => x.trim());
+      if (celdas.every(x => /^:?-+:?$/.test(x))) return;
+      if (!tabla) { out.push('<div style="overflow-x:auto"><table class="cmp"><thead><tr>' + celdas.map(x => '<th>' + linea(x) + '</th>').join('') + '</tr></thead><tbody>'); tabla = 1; return; }
+      return out.push('<tr>' + celdas.map(x => '<td>' + linea(x) + '</td>').join('') + '</tr>');
+    }
+    if (/^[-*] /.test(r)) { if (!lista) { out.push('<ul>'); lista = 'ul'; } return out.push('<li>' + linea(r.slice(2)) + '</li>'); }
+    if (/^\d+\. /.test(r)) { if (!lista) { out.push('<ol>'); lista = 'ol'; } return out.push('<li>' + linea(r.replace(/^\d+\. /, '')) + '</li>'); }
+    cierra(); out.push('<p>' + linea(r) + '</p>');
+  });
+  cierra();
+  return out.join('\n');
+}
+function leeGuias() {
+  const dir = path.join(__dirname, 'guias');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => {
+    const txt = fs.readFileSync(path.join(dir, f), 'utf8');
+    const m = txt.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+    if (!m) return null;
+    const meta = {};
+    m[1].split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+    return { slug: f.replace(/\.md$/, ''), meta, cuerpo: m[2].trim() };
+  }).filter(Boolean).sort((a, b) => (a.meta.fecha < b.meta.fecha ? 1 : -1));
+}
+function buildGuias() {
+  const guias = leeGuias();
+  if (!guias.length) return;
+  const fecha = f => new Date(f + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tarjetas = guias.map(g => `<a class="guia-card" href="/guias/${g.slug}/"><span class="small muted">${fecha(g.meta.fecha)}</span><h3>${esc(g.meta.titulo)}</h3><p>${esc(g.meta.resumen)}</p></a>`).join('');
+  const bodyHub = `<div class="wrap" style="padding:36px 22px 60px">
+${crumbsHTML([['Inicio', '/'], ['Guías', null]])}
+<div class="sec-head"><div><h1>Guías para comprar, vender y alquilar</h1><p class="muted">Lo que nuestros agentes explican todos los días, por escrito y sin letra pequeña. Si te queda una duda, pregúntanos: para eso estamos.</p></div></div>
+<div class="guias">${tarjetas}</div></div>`;
+  write('/guias/', page({
+    path: '/guias/', title: 'Guías para comprar, vender y alquilar | Alboreda',
+    desc: 'Guías claras sobre comprar, vender y alquilar vivienda en Galicia: gastos, impuestos, papeles, precio de salida y plazos. Escritas por agentes de Alboreda.',
+    robots: robots(true), body: bodyHub, nav: '',
+    ld: [crumbsLD([['Inicio', '/'], ['Guías', '/guias/']]), { '@context': 'https://schema.org', '@type': 'Blog', '@id': SITE + '/guias/#blog', name: 'Guías de Alboreda', url: SITE + '/guias/', blogPost: guias.map(g => ({ '@type': 'BlogPosting', headline: g.meta.titulo, url: SITE + '/guias/' + g.slug + '/', datePublished: g.meta.fecha })) }]
+  }));
+  sitemap.paginas.push({ loc: '/guias/', lastmod: guias[0].meta.fecha, prio: '0.7' });
+
+  guias.forEach((g, i) => {
+    const url = '/guias/' + g.slug + '/';
+    const otras = guias.filter(x => x.slug !== g.slug).slice(0, 3);
+    const cr = [['Inicio', '/'], ['Guías', '/guias/'], [g.meta.titulo, null]];
+    const body = `<div class="wrap guia" style="padding:30px 22px 60px">
+${crumbsHTML(cr)}
+<article class="guia-art">
+<p class="small muted">Actualizada el ${fecha(g.meta.fecha)}${g.meta.lectura ? ' · ' + esc(g.meta.lectura) + ' de lectura' : ''}</p>
+<h1>${esc(g.meta.titulo)}</h1>
+<p class="lead">${esc(g.meta.resumen)}</p>
+${md(g.cuerpo)}
+<p class="small muted" style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">Esta guía es orientativa y se basa en la normativa vigente cuando se escribió. Antes de firmar nada, confirma tu caso con tu agente, con tu asesoría o con la administración que corresponda.</p>
+</article>
+<section class="alerta-box"><div><h2>¿Te ayudamos con lo tuyo?</h2><p>Cada caso tiene su letra pequeña. Cuéntanos el tuyo y te lo miramos sin compromiso.</p></div><a class="btn" href="/vender.html">Hablar con un agente</a></section>
+${otras.length ? '<section class="related"><div><h3>Otras guías</h3>' + otras.map(x => `<a href="/guias/${x.slug}/">${esc(x.meta.titulo)}</a>`).join('') + '</div></section>' : ''}
+</div>`;
+    write(url, page({
+      path: url, title: g.meta.titulo + ' | Alboreda', desc: g.meta.desc || g.meta.resumen,
+      robots: robots(true), body, nav: '', pageType: 'guia',
+      ld: [crumbsLD(cr.map((x, j) => j === cr.length - 1 ? [x[0], url] : x)), {
+        '@context': 'https://schema.org', '@type': 'Article', headline: g.meta.titulo, description: g.meta.desc || g.meta.resumen,
+        datePublished: g.meta.fecha, dateModified: g.meta.fecha, inLanguage: 'es-ES',
+        mainEntityOfPage: { '@type': 'WebPage', '@id': SITE + url },
+        author: { '@type': 'Organization', name: 'Alboreda', url: SITE + '/' },
+        publisher: { '@type': 'Organization', name: 'Alboreda', url: SITE + '/' }
+      }]
+    }));
+    sitemap.paginas.push({ loc: url, lastmod: g.meta.fecha, prio: '0.6' });
+  });
+  console.log(`Guías: ${guias.length}`);
+}
+
 function buildSitemaps() {
   const xml = (items, withImg) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${withImg ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : ''}>\n` +
     items.map(i => `  <url><loc>${SITE}${i.loc}</loc><lastmod>${i.lastmod}</lastmod><priority>${i.prio}</priority>${i.img ? `<image:image><image:loc>${i.img}</image:loc></image:image>` : ''}</url>`).join('\n') + '\n</urlset>\n';
@@ -929,6 +1018,7 @@ buildFichas();
 buildAgentes();
 buildInmobiliarias();
 buildCSS();
+buildGuias();
 buildHubs();
 buildPrecios();
 buildRoot();

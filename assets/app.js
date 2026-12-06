@@ -30,6 +30,11 @@
   function delNombre(d) { return d.nombre.replace(' · Sede central', ''); }
 
   // ---------- favoritos ----------
+  // precio que tenía cada favorito la última vez que lo miraste
+  function vistos() { try { return JSON.parse(localStorage.getItem('alb_precios') || '{}'); } catch (e) { return {}; } }
+  function anota(ref, precio) { if (!ref || !precio) return; var v = vistos(); if (!v[ref]) { v[ref] = precio; try { localStorage.setItem('alb_precios', JSON.stringify(v)); } catch (e) {} } }
+  function haBajado(p) { var v = vistos()[p.ref]; return v && p.precio < v ? v - p.precio : 0; }
+  function olvidaPrecio(ref) { var v = vistos(); delete v[ref]; try { localStorage.setItem('alb_precios', JSON.stringify(v)); } catch (e) {} }
   function favs() { try { return JSON.parse(localStorage.getItem('alb_favs') || '[]'); } catch (e) { return []; } }
   function toggleFav(ref) { var f = favs(), i = f.indexOf(ref); if (i >= 0) f.splice(i, 1); else f.push(ref); localStorage.setItem('alb_favs', JSON.stringify(f)); return i < 0; }
   function paintFavs() { var f = favs(); $$('.fav[data-ref]').forEach(function (b) { var on = f.indexOf(b.dataset.ref) >= 0; b.classList.toggle('on', on); b.textContent = on ? '♥' : '♡'; }); }
@@ -37,6 +42,7 @@
     var b = e.target.closest('.fav'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     var on = toggleFav(b.dataset.ref); paintFavs();
+    if (on) anota(b.dataset.ref, +b.dataset.precio); else olvidaPrecio(b.dataset.ref);
     toast(on ? 'Guardado en favoritos' : 'Eliminado de favoritos');
   });
 
@@ -61,7 +67,7 @@
     return b.join('');
   }
   function alt(p) { return p.tipo + (p.op === 'venta' ? ' en venta' : ' en alquiler') + ' en ' + p.zona + ', ' + p.ciudad; }
-  function favBtn(p) { return '<button class="fav" data-ref="' + p.ref + '" aria-label="Guardar en favoritos">♡</button>'; }
+  function favBtn(p) { return '<button class="fav" data-ref="' + p.ref + '" data-precio="' + p.precio + '" aria-label="Guardar en favoritos">♡</button>'; }
   function pcard(p) {
     var d = by.del[by.ag[p.agente].delegacion];
     return '<article class="pcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div><span class="tag dark count">📷 ' + p.fotos.length + '</span></a>' +
@@ -663,12 +669,79 @@
   // ---------- FAVORITOS ----------
   pages.favs = function () {
     if (!D) return;
+    var cmp = [];   // refs marcadas para comparar
+    var FILAS = [
+      ['Precio', function (p) { return precioTxt(p); }],
+      ['€/m²', function (p) { return p.m2 ? eur(Math.round(p.precio / p.m2)).replace(' €', '') + ' €/m²' : '—'; }],
+      ['Superficie', function (p) { return Number(p.m2).toLocaleString('es-ES') + ' m²'; }],
+      ['Habitaciones', function (p) { return p.hab || '—'; }],
+      ['Baños', function (p) { return p.banos || '—'; }],
+      ['Planta', function (p) { return p.planta === null || p.planta === undefined ? '—' : (p.ultimaPlanta ? 'Última (' + p.planta + 'ª)' : p.planta === 0 ? 'Bajo' : p.planta + 'ª'); }],
+      ['Ascensor', function (p) { return p.ascensor ? 'Sí' : 'No'; }],
+      ['Estado', function (p) { return esc(p.estadoConservacion || '—'); }],
+      ['Energía', function (p) { return esc(p.energia || '—'); }],
+      ['Exterior', function (p) { return p.exterior ? 'Sí' : 'No'; }],
+      ['Garaje', function (p) { return p.garaje ? 'Sí' : 'No'; }],
+      ['Trastero', function (p) { return p.trastero ? 'Sí' : 'No'; }],
+      ['Terraza', function (p) { return p.terraza ? 'Sí' : 'No'; }],
+      ['Zona', function (p) { return esc(p.zona + ', ' + p.ciudad); }]
+    ];
+    function tabla(list) {
+      var h = '<div class="cmp-wrap"><table class="cmp cmp-tabla"><thead><tr><th></th>' + list.map(function (p) {
+        return '<th><a href="' + p.url + '"><span class="cmp-ph" style="background-image:url(' + img(p.fotos[0], 480) + ')"></span>' + esc(p.titulo) + '</a></th>';
+      }).join('') + '</tr></thead><tbody>';
+      FILAS.forEach(function (f) {
+        var vals = list.map(function (p) { return f[1](p); });
+        // resaltamos el mejor precio y el mejor €/m²
+        var mejor = -1;
+        if (f[0] === 'Precio') mejor = list.indexOf(list.slice().sort(function (a, b) { return a.precio - b.precio; })[0]);
+        if (f[0] === '€/m²') { var con = list.filter(function (p) { return p.m2; }); if (con.length) mejor = list.indexOf(con.slice().sort(function (a, b) { return a.precio / a.m2 - b.precio / b.m2; })[0]); }
+        if (f[0] === 'Superficie') mejor = list.indexOf(list.slice().sort(function (a, b) { return b.m2 - a.m2; })[0]);
+        h += '<tr><th>' + f[0] + '</th>' + vals.map(function (v, i) { return '<td' + (i === mejor ? ' class="mejor"' : '') + '>' + v + '</td>'; }).join('') + '</tr>';
+      });
+      return h + '</tbody></table></div>';
+    }
     function render() {
       var f = favs(); var list = f.map(function (r) { return by.ref[r]; }).filter(Boolean);
-      $('#fav-list').innerHTML = list.length ? list.map(pcard).join('') : '<div class="empty" style="grid-column:1/-1"><h3>Aún no tienes favoritos</h3><p class="muted">Pulsa ♡ en cualquier inmueble para guardarlo aquí.</p><a class="btn" href="/pisos-en-venta/">Explorar inmuebles</a></div>';
+      list.forEach(function (p) { anota(p.ref, p.precio); });
+      cmp = cmp.filter(function (r) { return f.indexOf(r) >= 0; });
+
+      // aviso de bajadas desde que los guardaste
+      var bajados = list.filter(haBajado);
+      var aviso = $('#fav-aviso');
+      if (aviso) {
+        aviso.innerHTML = bajados.length
+          ? '<div class="fav-aviso">↓ <b>' + (bajados.length === 1 ? 'Uno de tus favoritos ha bajado de precio' : bajados.length + ' de tus favoritos han bajado de precio') + '</b>: ' +
+            bajados.map(function (p) { return '<a href="' + p.url + '">' + esc(p.titulo.split(' en ')[0]) + '</a> (−' + eur(haBajado(p)) + ')'; }).join(', ') +
+            '. <a class="lnk" href="/alertas.html">Que te avisemos por WhatsApp</a></div>'
+          : '';
+      }
+
+      $('#fav-list').innerHTML = list.length ? list.map(function (p) {
+        var b = haBajado(p);
+        return '<div class="fav-item">' + pcard(p).replace('<div class="bd">',
+          (b ? '<div class="bajo-aviso">Ha bajado ' + eur(b) + ' desde que lo guardaste</div>' : '') + '<div class="bd">') +
+          '<label class="cmp-check"><input type="checkbox" value="' + p.ref + '"' + (cmp.indexOf(p.ref) >= 0 ? ' checked' : '') + '> Comparar</label></div>';
+      }).join('') : '<div class="empty" style="grid-column:1/-1"><h3>Aún no tienes favoritos</h3><p class="muted">Pulsa ♡ en cualquier inmueble para guardarlo aquí. Luego podrás compararlos y te avisamos si bajan de precio.</p><a class="btn" href="/comprar/">Ver inmuebles en venta</a></div>';
+
+      var caja = $('#fav-cmp');
+      if (caja) {
+        var sel = cmp.map(function (r) { return by.ref[r]; }).filter(Boolean);
+        caja.innerHTML = sel.length >= 2
+          ? '<h2>Comparativa</h2><p class="muted">Marcado en azul, lo mejor de cada fila.</p>' + tabla(sel.slice(0, 4))
+          : (list.length ? '<p class="muted cmp-pista">Marca dos o más para compararlos uno al lado del otro.</p>' : '');
+      }
       paintFavs();
     }
-    render(); document.addEventListener('click', function (e) { if (e.target.closest('.fav')) setTimeout(render, 0); });
+    render();
+    document.addEventListener('click', function (e) { if (e.target.closest('.fav')) setTimeout(render, 0); });
+    document.addEventListener('change', function (e) {
+      var c = e.target.closest('.cmp-check input'); if (!c) return;
+      if (c.checked) { if (cmp.length >= 4) { c.checked = false; toast('Se pueden comparar hasta cuatro'); return; } cmp.push(c.value); }
+      else cmp.splice(cmp.indexOf(c.value), 1);
+      render();
+      if (cmp.length === 2) { var t = $('#fav-cmp'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
   };
 
   // ---------- ÚNETE (calculadora) ----------
