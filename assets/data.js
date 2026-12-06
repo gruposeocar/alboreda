@@ -144,10 +144,21 @@
     }
   });
 
+  // ---------- Secciones del buscador (como en los portales) ----------
+  var SECCIONES = [
+    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado', 'Finca rústica']],
+    ['garajes', 'Garajes', ['Garaje']],
+    ['trasteros', 'Trasteros', ['Trastero']],
+    ['oficinas', 'Oficinas', ['Oficina']],
+    ['locales', 'Locales o naves', ['Local', 'Nave']],
+    ['terrenos', 'Terrenos', ['Terreno']],
+    ['edificios', 'Edificios', ['Edificio']]
+  ];
+
   // ---------- Inmuebles ----------
   var TIPOS = [
     ['Piso', 34], ['Ático', 6], ['Dúplex', 4], ['Estudio', 4], ['Casa', 14], ['Chalet', 10], ['Adosado', 5],
-    ['Local', 6], ['Oficina', 3], ['Terreno', 5], ['Garaje', 3], ['Finca rústica', 3]
+    ['Local', 5], ['Nave', 2], ['Oficina', 3], ['Terreno', 5], ['Garaje', 3], ['Trastero', 2], ['Edificio', 2], ['Finca rústica', 3]
   ];
   function pickW(list) { var tot = 0; list.forEach(function (x) { tot += x[1]; }); var r = rnd() * tot; for (var i = 0; i < list.length; i++) { r -= list[i][1]; if (r <= 0) return list[i][0]; } return list[0][0]; }
 
@@ -165,7 +176,7 @@
 
   function descripcion(p) {
     var t = p.tipo, txt = [];
-    var cat = (t === 'Local' || t === 'Oficina') ? 'local' : (t === 'Terreno' || t === 'Finca rústica') ? 'terreno' : t === 'Garaje' ? 'garaje' : 'vivienda';
+    var cat = (t === 'Local' || t === 'Oficina' || t === 'Nave') ? 'local' : (t === 'Terreno' || t === 'Finca rústica') ? 'terreno' : t === 'Garaje' ? 'garaje' : 'vivienda';
     txt.push(pick(DESC_INTRO[cat]));
     if (cat === 'vivienda') {
       txt.push('Situado en ' + p.zona + ' (' + p.ciudad + '), a pocos minutos de comercios, colegios y transporte público, este ' + t.toLowerCase() + ' de ' + p.m2 + ' m² se distribuye en ' + p.hab + ' dormitorio' + (p.hab > 1 ? 's' : '') + ' y ' + p.banos + ' baño' + (p.banos > 1 ? 's' : '') + '.');
@@ -199,7 +210,7 @@
     var r = rnd() * totalW, c = CIUDADES[0];
     for (var ci = 0; ci < CIUDADES.length; ci++) { r -= CIUDADES[ci][6]; if (r <= 0) { c = CIUDADES[ci]; break; } }
     var tipo = pickW(TIPOS);
-    var op = (tipo === 'Terreno' || tipo === 'Finca rústica') ? 'venta' : (chance(tipo === 'Local' || tipo === 'Oficina' ? 0.45 : 0.24) ? 'alquiler' : 'venta');
+    var op = (tipo === 'Terreno' || tipo === 'Finca rústica' || tipo === 'Edificio') ? 'venta' : (chance(tipo === 'Local' || tipo === 'Oficina' ? 0.45 : 0.24) ? 'alquiler' : 'venta');
     var m2, hab = 0, banos = 0;
     switch (tipo) {
       case 'Estudio': m2 = ri(28, 48); hab = 0; banos = 1; break;
@@ -214,12 +225,16 @@
       case 'Terreno': m2 = ri(400, 6000); break;
       case 'Finca rústica': m2 = ri(2000, 40000); hab = chance(0.5) ? ri(2, 5) : 0; banos = hab ? ri(1, 2) : 0; break;
       case 'Garaje': m2 = ri(10, 16); break;
+      case 'Trastero': m2 = ri(4, 22); break;
+      case 'Nave': m2 = ri(300, 2400); banos = 1; break;
+      case 'Edificio': m2 = ri(300, 1800); hab = ri(4, 16); banos = ri(3, 10); break;
     }
     if (hab) banos = Math.max(1, Math.min(banos, hab));
     var ppm = c[5] * (0.7 + rnd() * 0.65);
-    var factor = { 'Estudio': 1.1, 'Piso': 1, 'Ático': 1.25, 'Dúplex': 1.1, 'Casa': 0.85, 'Chalet': 1.05, 'Adosado': 0.9, 'Local': 0.75, 'Oficina': 0.9, 'Terreno': 0.04, 'Finca rústica': 0.012, 'Garaje': 1.2 }[tipo];
+    var factor = { 'Estudio': 1.1, 'Piso': 1, 'Ático': 1.25, 'Dúplex': 1.1, 'Casa': 0.85, 'Chalet': 1.05, 'Adosado': 0.9, 'Local': 0.75, 'Oficina': 0.9, 'Terreno': 0.04, 'Finca rústica': 0.012, 'Garaje': 1.2, 'Trastero': 0.9, 'Nave': 0.45, 'Edificio': 0.8 }[tipo];
     var price = m2 * ppm * factor;
     if (tipo === 'Garaje') price = (8000 + c[5] * 6) * (0.7 + rnd() * 0.6);
+    if (tipo === 'Trastero') price = (4000 + c[5] * 3) * (0.7 + rnd() * 0.6);
     if (tipo === 'Finca rústica' && hab) price += 90000 + rnd() * 160000;
     if (op === 'alquiler') { price = tipo === 'Garaje' ? 50 + c[5] / 60 : price * 0.0042; price = Math.round(price / 10) * 10; }
     else price = Math.round(price / 1000) * 1000;
@@ -322,6 +337,7 @@
   agentes.forEach(function (a) { a.activos = porAg2[a.id] || 0; });
 
   window.ALBOREDA = {
+    secciones: SECCIONES,
     ciudades: CIUDADES.map(function (c) { return { ciudad: c[0], slug: slugify(c[0]), provincia: c[1], comunidad: c[2], lat: c[3], lng: c[4], zonas: c[7] }; }),
     slugify: slugify,
     delegaciones: DELEGACIONES.map(function (d) {

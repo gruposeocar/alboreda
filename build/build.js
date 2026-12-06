@@ -69,9 +69,12 @@ const OPS = { venta: { slug: 'en-venta', txt: 'en venta' }, alquiler: { slug: 'e
 const CATS = [
   { key: 'pisos', tipos: ['Piso', 'Ático', 'Dúplex', 'Estudio'], sing: 'piso', pl: 'pisos', Pl: 'Pisos', core: true, ops: ['venta', 'alquiler'] },
   { key: 'casas', tipos: ['Casa', 'Chalet', 'Adosado', 'Finca rústica'], sing: 'casa', pl: 'casas', Pl: 'Casas', core: true, ops: ['venta', 'alquiler'] },
-  { key: 'locales', tipos: ['Local', 'Oficina'], sing: 'local', pl: 'locales y oficinas', Pl: 'Locales y oficinas', ops: ['venta', 'alquiler'] },
+  { key: 'oficinas', tipos: ['Oficina'], sing: 'oficina', pl: 'oficinas', Pl: 'Oficinas', ops: ['venta', 'alquiler'] },
+  { key: 'locales', tipos: ['Local', 'Nave'], sing: 'local', pl: 'locales y naves', Pl: 'Locales o naves', ops: ['venta', 'alquiler'] },
   { key: 'terrenos', tipos: ['Terreno'], sing: 'terreno', pl: 'terrenos', Pl: 'Terrenos', ops: ['venta'] },
-  { key: 'garajes', tipos: ['Garaje'], sing: 'garaje', pl: 'garajes', Pl: 'Garajes', ops: ['venta', 'alquiler'] }
+  { key: 'garajes', tipos: ['Garaje'], sing: 'garaje', pl: 'garajes', Pl: 'Garajes', ops: ['venta', 'alquiler'] },
+  { key: 'trasteros', tipos: ['Trastero'], sing: 'trastero', pl: 'trasteros', Pl: 'Trasteros', ops: ['venta', 'alquiler'] },
+  { key: 'edificios', tipos: ['Edificio'], sing: 'edificio', pl: 'edificios', Pl: 'Edificios', ops: ['venta'] }
 ];
 const catDeTipo = t => CATS.find(c => c.tipos.includes(t));
 const base = (cat, op) => `/${cat.key}-${OPS[op].slug}/`;
@@ -219,12 +222,25 @@ function buscadorHTML(cat, op, c, level) {
   const lugar = level === 'hub' ? '' : level === 'prov' ? c.provincia : c.ciudad;
   const tipoSel = TIPO_DE_CAT[cat.key] || '';
   const ops = [['venta', 'Comprar'], ['alquiler', 'Alquilar']];
-  const grupos = CATS.map(c => [c.key, c.Pl === 'Pisos' ? 'Pisos, áticos y dúplex' : c.Pl === 'Casas' ? 'Casas y chalets' : c.Pl, c.tipos]);
+  const SECCIONES = [
+    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado', 'Finca rústica']],
+    ['garajes', 'Garajes', ['Garaje']],
+    ['trasteros', 'Trasteros', ['Trastero']],
+    ['oficinas', 'Oficinas', ['Oficina']],
+    ['locales', 'Locales o naves', ['Local', 'Nave']],
+    ['terrenos', 'Terrenos', ['Terreno']],
+    ['edificios', 'Edificios', ['Edificio']]
+  ];
+  const secActual = (SECCIONES.find(s => s[2].includes(tipoSel)) || SECCIONES.find(s => s[2].some(t => cat.tipos.includes(t))) || SECCIONES[0])[0];
   return `<div class="searchbox landing-search">
 <div class="tabs">${ops.map(([o, t]) => `<button class="${o === op ? 'on' : ''}" data-op="${o}">${t}</button>`).join('')}<a class="btn sm ghost" style="margin-left:auto" href="/inmuebles.html?op=${op}" rel="nofollow">Más filtros y mapa</a></div>
 <form id="home-search">
 <div class="field"><label>Dónde</label><input id="hs-q" list="ciudades-dl" placeholder="Ciudad, provincia o barrio" value="${esc(lugar)}"><datalist id="ciudades-dl"></datalist></div>
-<div class="field"><label>Qué buscas</label><select id="hs-tipo"><option value="">Todo tipo de inmueble</option>${grupos.map(g => `<optgroup label="${g[1]}"><option value="cat:${g[0]}"${g[2].includes(tipoSel) && !tipoSel ? ' selected' : ''}>Todos: ${g[1].toLowerCase()}</option>${g[2].map(t => `<option value="${t}"${t === tipoSel ? ' selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></div>
+<div class="field"><label>Qué buscas</label><select id="hs-tipo">${SECCIONES.map(s => {
+    const cab = `<option value="cat:${s[0]}"${s[0] === secActual && !tipoSel ? ' selected' : ''}>${s[1]}</option>`;
+    if (s[2].length === 1) return cab;
+    return `<optgroup label="${s[1]}">${cab}${s[2].map(t => `<option value="${t}"${t === tipoSel ? ' selected' : ''}>${t}</option>`).join('')}</optgroup>`;
+  }).join('')}</select></div>
 <div class="field"><label>Precio desde</label><input id="hs-min" type="text" inputmode="numeric" placeholder="${op === 'alquiler' ? '400 €' : '50.000 €'}"></div>
 <div class="field"><label>Precio hasta</label><input id="hs-max" type="text" inputmode="numeric" placeholder="${op === 'alquiler' ? '900 €' : '250.000 €'}"></div>
 <button class="btn" style="padding:0 28px">Buscar</button>
