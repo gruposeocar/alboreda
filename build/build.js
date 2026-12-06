@@ -649,6 +649,12 @@ function buildHubs() {
     const zonas = '<div class="geo-index"><div>' +
       ciudades.map(x => `<a href="${x.u}">${esc(x.c.ciudad)} <span>${x.n}</span></a>`).join('') + '</div></div>';
 
+    // últimos inmuebles publicados de esta operación
+    const ultimos = disp.filter(p => p.op === op).slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).slice(0, 12);
+    const listado = ultimos.length
+      ? `<div class="sec-head" style="margin-top:34px"><div><h2>Últimos inmuebles ${OPS[op].txt}</h2><p class="muted">Lo que acaba de entrar en nuestras delegaciones.</p></div><a class="btn ghost sm" href="/inmuebles.html?op=${op}">Ver todos</a></div>
+<div class="grid g4">${ultimos.map(pcard).join('')}</div>` : '';
+
     const dels = D.delegaciones.map(d => `<a href="${ofiUrl(d)}">${esc(delNombre(d))}</a>`).join('');
     const faq = op === 'venta' ? [
       ['¿Cuánto cuesta comprar con Alboreda?', 'Al comprador no le cobramos honorarios: nuestros honorarios los paga quien vende. Lo que sí pagas son los gastos propios de la compra (impuestos, notaría, registro y, si la hay, la hipoteca).'],
@@ -672,6 +678,7 @@ function buildHubs() {
 ${buscadorHTML({ key: 'hub', tipos: ['Piso'], Pl: 'Inmuebles', pl: 'inmuebles', sing: 'inmueble' }, op, null, 'hub')}
 <h2 style="margin-top:34px">Qué puedes ${op === 'venta' ? 'comprar' : 'alquilar'}</h2>
 ${tarjetas}
+${listado}
 <h2 style="margin-top:34px">Por ciudad</h2>
 ${zonas}
 <section class="alerta-box"><div><h2>¿No has encontrado lo que buscabas?</h2><p>Seguimos buscándolo por ti. Guardamos tu búsqueda y, en cuanto entre algo que encaje, te lo mandamos por WhatsApp o por email.</p></div><a class="btn" href="/alertas.html?op=${op}">Crear una alerta</a></section>
