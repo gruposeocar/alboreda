@@ -176,30 +176,30 @@
   var pages = {};
 
   // ---------- INICIO (HTML ya pintado; el buscador lleva a las URLs limpias) ----------
-  var CATS = [['pisos', ['Piso', 'Ático', 'Dúplex', 'Estudio']], ['casas', ['Casa', 'Chalet', 'Adosado']], ['oficinas', ['Oficina']], ['locales', ['Local', 'Nave']], ['terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico']], ['garajes', ['Garaje']], ['trasteros', ['Trastero']], ['edificios', ['Edificio']]];
+  var CATS = [['pisos', ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft']], ['casas', ['Casa', 'Casa adosada', 'Chalet', 'Villa de lujo']], ['oficinas', ['Oficina']], ['locales', ['Local', 'Nave']], ['terrenos', ['Solar', 'Terreno urbano', 'Terreno rústico']], ['garajes', ['Garaje']], ['trasteros', ['Trastero']], ['edificios', ['Edificio', 'Hotel', 'Hostal']]];
   // Las secciones que ve el visitante, como en los portales grandes.
   var SECC = [
-    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado'], ''],
+    ['viviendas', 'Viviendas', ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft', 'Casa', 'Casa adosada', 'Chalet', 'Villa de lujo'], ''],
     ['garajes', 'Garajes', ['Garaje'], 'garajes'],
     ['trasteros', 'Trasteros', ['Trastero'], 'trasteros'],
     ['oficinas', 'Oficinas', ['Oficina'], 'oficinas'],
     ['locales', 'Locales o naves', ['Local', 'Nave'], 'locales'],
-    ['terrenos', 'Terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico'], 'terrenos'],
-    ['edificios', 'Edificios', ['Edificio'], 'edificios']
+    ['terrenos', 'Terrenos', ['Solar', 'Terreno urbano', 'Terreno rústico'], 'terrenos'],
+    ['edificios', 'Edificios', ['Edificio', 'Hotel', 'Hostal'], 'edificios']
   ];
   function seccion(k) { for (var i = 0; i < SECC.length; i++) if (SECC[i][0] === k) return SECC[i]; return null; }
   // Árbol de tipos: sección → familia → tipos concretos
   var ARBOL = [
     ['viviendas', 'Viviendas', [
-      ['pisos', 'Todos los pisos', ['Piso', 'Ático', 'Dúplex', 'Estudio']],
-      ['casas', 'Todas las casas', ['Casa', 'Chalet', 'Adosado']]
+      ['pisos', 'Todos los pisos', ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft']],
+      ['casas', 'Todas las casas', ['Casa', 'Casa adosada', 'Chalet', 'Villa de lujo']]
     ]],
     ['garajes', 'Garajes', [['garajes', 'Garajes', ['Garaje']]]],
     ['trasteros', 'Trasteros', [['trasteros', 'Trasteros', ['Trastero']]]],
     ['oficinas', 'Oficinas', [['oficinas', 'Oficinas', ['Oficina']]]],
     ['locales', 'Locales o naves', [['locales', 'Locales o naves', ['Local', 'Nave']]]],
-    ['terrenos', 'Terrenos', [['terrenos', 'Terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico']]]],
-    ['edificios', 'Edificios', [['edificios', 'Edificios', ['Edificio']]]]
+    ['terrenos', 'Terrenos', [['terrenos', 'Terrenos', ['Solar', 'Terreno urbano', 'Terreno rústico']]]],
+    ['edificios', 'Edificios', [['edificios', 'Edificios', ['Edificio', 'Hotel', 'Hostal']]]]
   ];
   // Qué tipos concretos representa un valor de filtro ('' = todos)
   function tiposDe(v) {
@@ -212,7 +212,9 @@
     }
     return v.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
   }
-  var PLURAL = { 'Piso': 'pisos', 'Ático': 'áticos', 'Dúplex': 'dúplex', 'Estudio': 'estudios', 'Casa': 'casas', 'Chalet': 'chalets', 'Adosado': 'adosados', 'Local': 'locales', 'Nave': 'naves', 'Oficina': 'oficinas', 'Solar': 'solares', 'Terreno edificable': 'terrenos edificables', 'Terreno rústico': 'terrenos rústicos', 'Garaje': 'garajes', 'Trastero': 'trasteros', 'Edificio': 'edificios' };
+  var PLURAL = { 'Piso': 'pisos', 'Apartamento': 'apartamentos', 'Ático': 'áticos', 'Ático dúplex': 'áticos dúplex', 'Dúplex': 'dúplex', 'Tríplex': 'tríplex', 'Estudio': 'estudios', 'Loft': 'lofts',
+    'Casa': 'casas', 'Casa adosada': 'casas adosadas', 'Chalet': 'chalets', 'Villa de lujo': 'villas de lujo', 'Hotel': 'hoteles', 'Hostal': 'hostales',
+    'Local': 'locales', 'Nave': 'naves', 'Oficina': 'oficinas', 'Solar': 'solares', 'Terreno urbano': 'terrenos urbanos', 'Terreno rústico': 'terrenos rústicos', 'Garaje': 'garajes', 'Trastero': 'trasteros', 'Edificio': 'edificios' };
   // Cómo se llama en un titular lo que hay seleccionado
   function nombreTipos(v, n) {
     var t = tiposDe(v);
@@ -556,9 +558,11 @@
       if (/\balquil|\barrend|de alquiler/.test(t)) out.op = 'alquiler';
       else if (/\bcompr|\bventa|\bvender/.test(t)) out.op = 'venta';
       // tipo
-      var TIPOS = [['atico', 'Ático'], ['duplex', 'Dúplex'], ['estudio', 'Estudio'], ['chalet', 'Chalet'], ['adosado', 'Adosado'],
+      var TIPOS = [['atico duplex', 'Ático dúplex'], ['atico', 'Ático'], ['triplex', 'Tríplex'], ['duplex', 'Dúplex'], ['estudio', 'Estudio'], ['loft', 'Loft'],
+                   ['apartamento', 'Apartamento'], ['chalet', 'Chalet'], ['villa', 'Villa de lujo'], ['adosada', 'Casa adosada'], ['adosado', 'Casa adosada'],
+                   ['hotel', 'Hotel'], ['hostal', 'Hostal'], ['edificio', 'Edificio'],
                    ['finca', 'Terreno rústico'], ['casa', 'Casa'], ['piso', 'Piso'], ['local', 'Local'], ['oficina', 'Oficina'],
-                   ['solar', 'Solar'], ['terreno rustico', 'Terreno rústico'], ['terreno edificable', 'Terreno edificable'],
+                   ['solar', 'Solar'], ['terreno rustico', 'Terreno rústico'], ['terreno urbano', 'Terreno urbano'], ['terreno edificable', 'Terreno urbano'],
                    ['terreno', 'cat:terrenos'], ['parcela', 'cat:terrenos'], ['garaje', 'Garaje'], ['plaza de garaje', 'Garaje']];
       var mejorTipo = null, posTipo = 1e9;
       TIPOS.forEach(function (x) {
@@ -766,10 +770,10 @@
   // ---------- ALERTAS POR WHATSAPP (/alertas.html) ----------
   var N8N = 'https://n8n.alboreda.com/webhook';
   var AL_TIPOS = [
-    ['Piso', 'Piso, ático o dúplex', ['Piso', 'Ático', 'Dúplex', 'Estudio']],
-    ['Casa', 'Casa o chalet', ['Casa', 'Chalet', 'Adosado']],
-    ['Local', 'Local u oficina', ['Local', 'Nave', 'Oficina', 'Edificio']],
-    ['Terreno', 'Terreno, solar o finca', ['Solar', 'Terreno edificable', 'Terreno rústico']],
+    ['Piso', 'Piso, ático o dúplex', ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft']],
+    ['Casa', 'Casa o chalet', ['Casa', 'Casa adosada', 'Chalet', 'Villa de lujo']],
+    ['Local', 'Local u oficina', ['Local', 'Nave', 'Oficina', 'Edificio', 'Hotel', 'Hostal']],
+    ['Terreno', 'Terreno, solar o finca', ['Solar', 'Terreno urbano', 'Terreno rústico']],
     ['Garaje', 'Garaje', ['Garaje', 'Trastero']]
   ];
 

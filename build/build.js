@@ -72,14 +72,14 @@ const TEL = CFG.telefono || '', HORARIO_TXT = CFG.horario || '';
 // ---------------- categorías ----------------
 const OPS = { venta: { slug: 'en-venta', txt: 'en venta' }, alquiler: { slug: 'en-alquiler', txt: 'en alquiler' } };
 const CATS = [
-  { key: 'pisos', tipos: ['Piso', 'Ático', 'Dúplex', 'Estudio'], sing: 'piso', pl: 'pisos', Pl: 'Pisos', core: true, ops: ['venta', 'alquiler'] },
-  { key: 'casas', tipos: ['Casa', 'Chalet', 'Adosado'], sing: 'casa', pl: 'casas', Pl: 'Casas', core: true, ops: ['venta', 'alquiler'] },
+  { key: 'pisos', tipos: ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft'], sing: 'piso', pl: 'pisos', Pl: 'Pisos', core: true, ops: ['venta', 'alquiler'] },
+  { key: 'casas', tipos: ['Casa', 'Casa adosada', 'Chalet', 'Villa de lujo'], sing: 'casa', pl: 'casas', Pl: 'Casas', core: true, ops: ['venta', 'alquiler'] },
   { key: 'oficinas', tipos: ['Oficina'], sing: 'oficina', pl: 'oficinas', Pl: 'Oficinas', ops: ['venta', 'alquiler'] },
   { key: 'locales', tipos: ['Local', 'Nave'], sing: 'local', pl: 'locales y naves', Pl: 'Locales o naves', ops: ['venta', 'alquiler'] },
-  { key: 'terrenos', tipos: ['Solar', 'Terreno edificable', 'Terreno rústico'], sing: 'terreno', pl: 'terrenos', Pl: 'Terrenos', ops: ['venta'] },
+  { key: 'terrenos', tipos: ['Solar', 'Terreno urbano', 'Terreno rústico'], sing: 'terreno', pl: 'terrenos', Pl: 'Terrenos', ops: ['venta'] },
   { key: 'garajes', tipos: ['Garaje'], sing: 'garaje', pl: 'garajes', Pl: 'Garajes', ops: ['venta', 'alquiler'] },
   { key: 'trasteros', tipos: ['Trastero'], sing: 'trastero', pl: 'trasteros', Pl: 'Trasteros', ops: ['venta', 'alquiler'] },
-  { key: 'edificios', tipos: ['Edificio'], sing: 'edificio', pl: 'edificios', Pl: 'Edificios', ops: ['venta'] }
+  { key: 'edificios', tipos: ['Edificio', 'Hotel', 'Hostal'], sing: 'edificio', pl: 'edificios', Pl: 'Edificios', ops: ['venta'] }
 ];
 const catDeTipo = t => CATS.find(c => c.tipos.includes(t));
 const base = (cat, op) => `/${cat.key}-${OPS[op].slug}/`;
@@ -229,13 +229,13 @@ function buscadorHTML(cat, op, c, level) {
   const tipoSel = TIPO_DE_CAT[cat.key] || '';
   const ops = [['venta', 'Comprar'], ['alquiler', 'Alquilar']];
   const SECCIONES = [
-    ['viviendas', 'Viviendas', ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado']],
+    ['viviendas', 'Viviendas', ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft', 'Casa', 'Casa adosada', 'Chalet', 'Villa de lujo']],
     ['garajes', 'Garajes', ['Garaje']],
     ['trasteros', 'Trasteros', ['Trastero']],
     ['oficinas', 'Oficinas', ['Oficina']],
     ['locales', 'Locales o naves', ['Local', 'Nave']],
-    ['terrenos', 'Terrenos', ['Solar', 'Terreno edificable', 'Terreno rústico']],
-    ['edificios', 'Edificios', ['Edificio']]
+    ['terrenos', 'Terrenos', ['Solar', 'Terreno urbano', 'Terreno rústico']],
+    ['edificios', 'Edificios', ['Edificio', 'Hotel', 'Hostal']]
   ];
   const secActual = (SECCIONES.find(s => s[2].includes(tipoSel)) || SECCIONES.find(s => s[2].some(t => cat.tipos.includes(t))) || SECCIONES[0])[0];
   return `<div class="searchbox landing-search">
@@ -474,7 +474,7 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
 <section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(pcard).join('')}</div></section>
 <div style="height:60px"></div></div>
 <div class="lightbox" id="lightbox"><button class="x" aria-label="Cerrar">✕</button><button class="prev" aria-label="Anterior">‹</button><img alt=""><button class="next" aria-label="Siguiente">›</button><span class="cnt"></span></div>`;
-    const tipoSchema = ({ Piso: 'Apartment', 'Ático': 'Apartment', 'Dúplex': 'Apartment', Estudio: 'Apartment', Casa: 'SingleFamilyResidence', Chalet: 'SingleFamilyResidence', Adosado: 'SingleFamilyResidence' })[p.tipo] || 'Place';
+    const tipoSchema = ({ Piso: 'Apartment', Apartamento: 'Apartment', 'Ático': 'Apartment', 'Ático dúplex': 'Apartment', 'Dúplex': 'Apartment', 'Tríplex': 'Apartment', Estudio: 'Apartment', Loft: 'Apartment', Casa: 'SingleFamilyResidence', 'Casa adosada': 'SingleFamilyResidence', Chalet: 'SingleFamilyResidence', 'Villa de lujo': 'SingleFamilyResidence', Hotel: 'Hotel', Hostal: 'Hotel' })[p.tipo] || 'Place';
     const ld = [crumbsLD(cr), {
       '@context': 'https://schema.org', '@type': 'RealEstateListing', '@id': SITE + p.url + '#anuncio', url: SITE + p.url, name: p.titulo, description: p.descripcion.join(' '), datePosted: p.fecha, image: p.fotos.slice(0, 6).map(f => SITE + img(f, 960)),
       offers: { '@type': 'Offer', price: p.precio, priceCurrency: 'EUR', availability: vendido ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', businessFunction: p.op === 'venta' ? 'http://purl.org/goodrelations/v1#Sell' : 'http://purl.org/goodrelations/v1#LeaseOut', seller: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d) } },
@@ -690,7 +690,7 @@ ${zonas}
 function buildPrecios() {
   const ciudades = D.ciudades.filter(c => disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta').length >= 4);
   const fila = c => {
-    const v = disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta' && ['Piso', 'Ático', 'Dúplex', 'Estudio', 'Casa', 'Chalet', 'Adosado'].includes(p.tipo));
+    const v = disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta' && ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft', 'Casa', 'Casa adosada', 'Chalet', 'Villa de lujo'].includes(p.tipo));
     return { c, v, m2: eurM2(v) };
   };
   const filas = ciudades.map(fila).filter(f => f.m2).sort((a, b) => b.m2 - a.m2);
