@@ -1,0 +1,48 @@
+# Mergea solo los PR abiertos de este repositorio, para no tener que hacerlo a mano.
+# Corre en los servidores de GitHub: no depende de ningun ordenador encendido.
+# Sin cron, para no gastar minutos de Actions: solo se activa cuando hay un PR.
+name: Auto-merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: automerge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mergear los PR que esten limpios
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          for n in $(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[] | select(.draft==false) | .number'); do
+            # GitHub calcula "mergeable_state" en diferido; reintentar hasta que deje de ser unknown.
+            estado=unknown
+            for i in 1 2 3 4 5 6; do
+              estado=$(gh api "repos/$REPO/pulls/$n" --jq '.mergeable_state')
+              [ "$estado" != "unknown" ] && break
+              sleep 5
+            done
+            if [ "$estado" = "clean" ]; then
+              rama=$(gh api "repos/$REPO/pulls/$n" --jq '.head.ref')
+              if gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=squash >/dev/null; then
+                echo "::notice::PR #$n mergeado"
+                gh api -X DELETE "repos/$REPO/git/refs/heads/$rama" >/dev/null 2>&1 || true
+              else
+                echo "::warning::PR #$n no se pudo mergear"
+              fi
+            else
+              echo "::warning::PR #$n sin mergear (estado: $estado). Suele ser conflicto con main."
+            fi
+          done
