@@ -126,7 +126,8 @@ function footer() {
     '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/precio-vivienda/">Precio de la vivienda</a><a href="/alertas.html">Crear una alerta</a></div>' +
     '<div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a></div>' +
     '<div><h4>Alboreda</h4><a href="/guias/">Guías</a><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
-    '<div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · Praza das Atochas 10, 15001 A Coruña</span><span>Aviso legal · Privacidad · Cookies</span></div></div></footer>';
+    '<div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · NIF B70592050 · Praza das Atochas 10, 15001 A Coruña</span>' +
+    '<span><a href="/aviso-legal/">Aviso legal</a> · <a href="/privacidad/">Privacidad</a> · <a href="/cookies/">Cookies</a></span></div></div></footer>';
 }
 function av(a, cls) { return `<span class="av ${cls || ''}" style="background:${a.color}">${esc(a.iniciales)}${a.verificado ? '<i class="ver" title="Agente verificado">✓</i>' : ''}</span>`; }
 function feats(p) {
@@ -472,7 +473,7 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
 </div>
 <aside id="contacto"><div class="sticky"><div class="contact-card">
 <div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>
-<form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
+<form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola ${esc(a.nombre)}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> He leído la <a href="/privacidad/" target="_blank" rel="noopener">política de privacidad</a> y acepto que Alboreda trate mis datos para responder a mi consulta.</label><button class="btn block">Contactar con ${esc(a.nombre)}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${a.tel.replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" id="wa-ficha" data-ref="${p.ref}" data-titulo="${esc(p.titulo)}" data-url="${SITE}${p.url}" data-tel="34${TEL.replace(/ /g, '')}" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
 <div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
 <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" data-precio="${p.precio}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn ghost sm" style="flex:1" data-share>Compartir</button></div></div></aside></div>
@@ -521,7 +522,7 @@ function buildAgentes() {
 <h3 class="h4">Zonas de trabajo</h3><div class="chips">${d.ciudades.map(c => `<a class="chip" href="${cityUrl(c)}">${esc(c)}</a>`).join('')}</div></section>
 <section class="panel"><h2>Inmuebles de ${esc(a.nombre)} (${props.length})</h2><div class="grid g2">${props.length ? props.map(pcard).join('') : '<p class="muted">Ahora mismo no tiene inmuebles publicados.</p>'}</div></section></div>
 <aside><div class="sticky contact-card" id="contacto"><h2 style="font-size:18px;font-family:var(--font)">Habla con ${esc(a.nombre)}</h2><p class="small muted">Compra, venta, alquiler o valoración sin compromiso.</p>
-<form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar mi inmueble</option><option>Busco alquiler</option><option>Otra consulta</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="Cuéntame qué necesitas" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar mensaje</button></form>
+<form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar mi inmueble</option><option>Busco alquiler</option><option>Otra consulta</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="Cuéntame qué necesitas" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> He leído la <a href="/privacidad/" target="_blank" rel="noopener">política de privacidad</a> y acepto que Alboreda trate mis datos para responder a mi consulta.</label><button class="btn block">Enviar mensaje</button></form>
 <p class="small muted" style="margin:14px 0 0">✉ ${esc(a.email)}<br>📞 <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a><br>🏢 ${esc(delMarca(d))}</p></div></aside></div>
 <div class="sec-head"><h2>Otros agentes de ${esc(delMarca(d))}</h2></div><div class="grid g4" style="padding-bottom:60px">${otros.map(acard).join('')}</div></div>`;
     const ld = [crumbsLD(cr), { '@context': 'https://schema.org', '@type': 'Person', '@id': SITE + a.url + '#agente', name: a.nombre + ' ' + a.apellidos, jobTitle: a.nivel + ' inmobiliario', url: SITE + a.url, telephone: '+34 ' + a.tel, email: a.email, knowsLanguage: a.idiomas, worksFor: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d) }, workLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: a.ciudad, addressCountry: 'ES' } } }];
@@ -544,7 +545,7 @@ function buildInmobiliarias() {
   const napHTML = d => `<dl class="nap"><dt>Teléfono</dt><dd><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a></dd><dt>Horario</dt><dd>${esc(HORARIO_TXT)}</dd><dt>Dónde trabajamos</dt><dd>${d.ciudades.map(x => `<a class="lnk" href="${cityUrl(x)}">${esc(x)}</a>`).join(', ')}</dd></dl>`;
   const enlacesCiudad = ciudad => CATS.flatMap(k => k.ops.map(o => [k, o])).filter(([k, o]) => countCiudad(k, o, ciudad) && urlCiudad(k, o, ciudad)).map(([k, o]) => `<a href="${urlCiudad(k, o, ciudad)}">${k.Pl} ${OPS[o].txt} en ${esc(ciudad)} <span>${countCiudad(k, o, ciudad)}</span></a>`).join('');
   const servicios = ciudad => `<section class="panel"><h2>Qué hacemos por ti</h2><div class="grid g2 svc"><div><h3>Vender</h3><p>Valoración con comparables reales, reportaje profesional, difusión en los portales y en nuestra propia cartera de compradores, y un informe semanal de visitas.</p><a class="lnk" href="/vender.html">Vender con Alboreda →</a></div><div><h3>Comprar</h3><p>Un agente que filtra por ti, te enseña todos los inmuebles que encajan con lo que buscas y te acompaña con la hipoteca.</p><a class="lnk" href="${urlCiudad(CATS[0], 'venta', ciudad)}">Pisos en venta en ${esc(ciudad)} →</a></div><div><h3>Alquilar</h3><p>Inquilinos con solvencia comprobada, contrato revisado y entrega de llaves con inventario.</p><a class="lnk" href="${urlCiudad(CATS[0], 'alquiler', ciudad)}">Pisos en alquiler en ${esc(ciudad)} →</a></div><div><h3>Valorar</h3><p>Valoración gratuita en 48 horas, sin compromiso, preparada por un agente que conoce tu calle.</p><a class="lnk" href="/vender.html#valoracion">Pedir valoración →</a></div></div></section>`;
-  const contacto = d => `<aside><div class="sticky contact-card"><h2 style="font-size:18px;font-family:var(--font)">Contacta con ${esc(delMarca(d))}</h2><p class="small muted"><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> · ${esc(HORARIO_TXT)}</p><form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar</option><option>Valoración gratuita</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> Acepto la política de privacidad</label><button class="btn block">Enviar</button></form></div></aside>`;
+  const contacto = d => `<aside><div class="sticky contact-card"><h2 style="font-size:18px;font-family:var(--font)">Contacta con ${esc(delMarca(d))}</h2><p class="small muted"><a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> · ${esc(HORARIO_TXT)}</p><form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><select aria-label="Motivo"><option>Quiero vender</option><option>Quiero comprar</option><option>Quiero alquilar</option><option>Valoración gratuita</option></select><input required placeholder="Nombre" aria-label="Nombre"><input required placeholder="Teléfono" aria-label="Teléfono"><textarea placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje"></textarea><label class="check"><input type="checkbox" required> He leído la <a href="/privacidad/" target="_blank" rel="noopener">política de privacidad</a> y acepto que Alboreda trate mis datos para responder a mi consulta.</label><button class="btn block">Enviar</button></form></div></aside>`;
   const otrasOficinas = d => `<div><h3>Otras delegaciones</h3>${D.delegaciones.filter(x => x.id !== d.id).map(x => `<a href="${ofiUrl(x)}">${esc(delMarca(x))} <span>${esc(x.ciudad)}</span></a>`).join('')}</div>`;
 
   // --- páginas de oficina: /inmobiliaria/{nombre-de-la-delegación}/ ---
@@ -1022,6 +1023,30 @@ function buildFeed() {
   fs.writeFileSync(path.join(dir, 'inmuebles.json'), JSON.stringify({ generado: new Date().toISOString(), total: items.length, inmuebles: items }, null, 0));
 }
 
+// ---------------- páginas legales ----------------
+// Aviso legal, privacidad y cookies. Los textos están en build/legal.js, en un
+// solo sitio, para que los datos del titular no se repitan por el código.
+// Siempre indexables aunque la web esté en modo demostración: conviene poder
+// demostrar que estaban publicadas en una fecha dada.
+function buildLegales() {
+  const legal = require(path.join(__dirname, 'legal.js'));
+  const paginas = [
+    ['/aviso-legal/', 'Aviso legal | Alboreda', 'Datos identificativos de Grupo Seocar, S.L., titular de alboreda.com, condiciones de uso e información sobre los inmuebles publicados.', legal.avisoLegal(TEL)],
+    ['/privacidad/', 'Política de privacidad | Alboreda', 'Qué datos recoge alboreda.com en sus formularios de contacto, valoración y alertas, para qué se usan, cuánto se guardan y cómo ejercer tus derechos.', legal.privacidad(TEL)],
+    ['/cookies/', 'Política de cookies | Alboreda', 'Qué guarda alboreda.com en tu navegador: favoritos y precios de zona, sin analítica ni publicidad. Los mapas solo se cargan si los pides.', legal.cookies()]
+  ];
+  paginas.forEach(([url, title, desc, body]) => {
+    const nombre = title.split(' | ')[0];
+    write(url, page({
+      path: url, title, desc, robots: 'index, follow',
+      body: `<div class="wrap" style="padding:30px 22px 10px">${crumbsHTML([['Inicio', '/'], [nombre, null]])}</div>` + body,
+      nav: '',
+      ld: [crumbsLD([['Inicio', '/'], [nombre, url]])]
+    }));
+    sitemap.paginas.push({ loc: url, lastmod: HOY, prio: '0.3' });
+  });
+}
+
 // ---------------- ejecución ----------------
 const GEN_DIRS = CATS.flatMap(c => c.ops.map(o => `${c.key}-${OPS[o].slug}`)).concat(['inmueble', 'agentes', 'inmobiliaria', 'precio-vivienda']);
 GEN_DIRS.forEach(d => rmrf(path.join(ROOT, d)));
@@ -1031,6 +1056,7 @@ buildAgentes();
 buildInmobiliarias();
 buildCSS();
 buildGuias();
+buildLegales();
 buildHubs();
 buildPrecios();
 buildRoot();
