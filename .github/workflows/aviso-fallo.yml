@@ -1,0 +1,38 @@
+name: Aviso de fallo
+# Abre un aviso en el repositorio cuando falla cualquiera de los flujos de abajo.
+# GitHub envía ese aviso por correo al dueño del repositorio.
+on:
+  workflow_run:
+    workflows:
+      - "Auto-merge"
+      - "pages-build-deployment"
+    types: [completed]
+
+permissions:
+  issues: write
+
+jobs:
+  avisar:
+    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Abrir o actualizar el aviso
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLUJO: ${{ github.event.workflow_run.name }}
+          ENLACE: ${{ github.event.workflow_run.html_url }}
+          RAMA: ${{ github.event.workflow_run.head_branch }}
+          RESULTADO: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          titulo="Ha fallado: $FLUJO"
+          existente=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title $FLUJO" --json number,title --jq "[.[] | select(.title == \"$titulo\")] | .[0].number // empty")
+          if [ -n "$existente" ]; then
+            gh issue comment "$existente" --repo "$GITHUB_REPOSITORY" --body "Ha vuelto a fallar ($RESULTADO): $ENLACE"
+          else
+            printf '%s\n\n%s\n\n%s\n' \
+              "El flujo **$FLUJO** ha terminado con el resultado \`$RESULTADO\` en la rama \`$RAMA\`." \
+              "Registro de la ejecución: $ENLACE" \
+              "Aviso automático. Al cerrarlo das el problema por resuelto; si vuelve a fallar, se abre otro." > /tmp/cuerpo.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body-file /tmp/cuerpo.md
+          fi
