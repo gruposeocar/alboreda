@@ -1,19 +1,27 @@
 name: Aviso de fallo
-# Abre un aviso en el repositorio cuando falla cualquiera de los flujos de abajo.
-# GitHub envía ese aviso por correo al dueño del repositorio.
+# Dos cosas:
+#  1. Cuando falla uno de los flujos de la lista, abre un aviso en el repositorio.
+#     GitHub envía ese aviso por correo al dueño del repositorio.
+#  2. Una vez por semana comprueba que la lista sigue cubriendo todos los flujos
+#     del repositorio, y avisa si alguien añadió uno sin incluirlo aquí.
 on:
   workflow_run:
     workflows:
       - "Auto-merge"
       - "pages-build-deployment"
     types: [completed]
+  schedule:
+    - cron: "5 22 * * 1"
+  workflow_dispatch:
 
 permissions:
   issues: write
+  actions: read
+  contents: read
 
 jobs:
   avisar:
-    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out'
+    if: github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -34,5 +42,33 @@ jobs:
               "El flujo **$FLUJO** ha terminado con el resultado \`$RESULTADO\` en la rama \`$RAMA\`." \
               "Registro de la ejecución: $ENLACE" \
               "Aviso automático. Al cerrarlo das el problema por resuelto; si vuelve a fallar, se abre otro." > /tmp/cuerpo.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body-file /tmp/cuerpo.md
+          fi
+
+  revisar-la-lista:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar que no falta ningún flujo por vigilar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sed -n 's/^      - "\(.*\)"$/\1/p' .github/workflows/aviso-fallo.yml | sort > /tmp/vigilados.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows" --jq '.workflows[] | select(.state=="active") | .name' \
+            | grep -v '^Aviso de fallo$' | grep -v '^\.github/' | sort -u > /tmp/reales.txt
+          faltan=$(comm -13 /tmp/vigilados.txt /tmp/reales.txt)
+          if [ -z "$faltan" ]; then echo "Todos los flujos están vigilados."; exit 0; fi
+          echo "Sin vigilar: $faltan"
+          titulo="Hay flujos sin vigilar"
+          existente=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title $titulo" --json number,title --jq "[.[] | select(.title == \"$titulo\")] | .[0].number // empty")
+          printf '%s\n\n%s\n\n%s\n' \
+            "Estos flujos no están en la lista de \`aviso-fallo.yml\`, así que si fallan no te avisa nadie:" \
+            "$faltan" \
+            "Basta con añadirlos a la lista \`workflows:\` de ese archivo." > /tmp/cuerpo.md
+          if [ -n "$existente" ]; then
+            gh issue comment "$existente" --repo "$GITHUB_REPOSITORY" --body-file /tmp/cuerpo.md
+          else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body-file /tmp/cuerpo.md
           fi
