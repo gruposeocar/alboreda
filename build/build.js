@@ -484,7 +484,13 @@ ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca
     const ld = [crumbsLD(cr), {
       '@context': 'https://schema.org', '@type': 'RealEstateListing', '@id': SITE + p.url + '#anuncio', url: SITE + p.url, name: p.titulo, description: p.descripcion.join(' '), datePosted: p.fecha, image: p.fotos.slice(0, 6).map(f => SITE + img(f, 960)),
       offers: { '@type': 'Offer', price: p.precio, priceCurrency: 'EUR', availability: vendido ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', businessFunction: p.op === 'venta' ? 'http://purl.org/goodrelations/v1#Sell' : 'http://purl.org/goodrelations/v1#LeaseOut', seller: { '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d) } },
-      about: Object.assign({ '@type': tipoSchema, floorSize: { '@type': 'QuantitativeValue', value: p.m2, unitCode: 'MTK' }, address: { '@type': 'PostalAddress', addressLocality: p.ciudad, addressRegion: p.provincia, addressCountry: 'ES' }, geo: { '@type': 'GeoCoordinates', latitude: +p.lat.toFixed(3), longitude: +p.lng.toFixed(3) } }, p.hab ? { numberOfRooms: p.hab, numberOfBedrooms: p.hab, numberOfBathroomsTotal: p.banos } : {})
+      about: Object.assign({ '@type': tipoSchema, address: { '@type': 'PostalAddress', addressLocality: p.ciudad, addressRegion: p.provincia, addressCountry: 'ES' }, geo: { '@type': 'GeoCoordinates', latitude: +p.lat.toFixed(3), longitude: +p.lng.toFixed(3) } },
+        // floorSize sólo es válida en Accommodation y sus subtipos (Apartment,
+        // SingleFamilyResidence). En locales, naves, garajes, terrenos u hoteles el tipo
+        // es Hotel o Place, donde el validador la marca como campo desconocido: ahí la
+        // superficie va como additionalProperty, que es válida en cualquier tipo.
+        superficieLD(tipoSchema, p.m2),
+        p.hab ? { numberOfRooms: p.hab, numberOfBedrooms: p.hab, numberOfBathroomsTotal: p.banos } : {})
     }];
     write(p.url, page({ path: p.url, title: titleSEO + ' | Alboreda', desc: `${p.titulo}: ${num(p.m2)} m²${p.hab ? ', ' + p.hab + ' dormitorios' : ''}${p.banos ? ', ' + p.banos + ' baños' : ''}. ${eur(p.precio)}${p.op === 'alquiler' ? '/mes' : ''}. Ref. ${p.ref}. Visita con ${a.nombre}, agente Alboreda en ${p.ciudad}.`, robots: robots(!vendido), body, ld, nav: p.op === 'alquiler' ? 'alquilar' : 'comprar', pageType: 'ficha', ogType: 'article', preload: img(p.fotos[0], 960), ogImage: img(p.fotos[0], 960) }));
     if (!vendido) sitemap.inmuebles.push({ loc: p.url, lastmod: p.fecha, prio: '0.6', img: SITE + img(p.fotos[0], 960) });
@@ -531,14 +537,44 @@ function buildAgentes() {
   });
 }
 
+// Superficie construida del inmueble, en la propiedad que admita el tipo de schema.org
+// que le corresponde. Devuelve un objeto para pasar a Object.assign.
+const TIPOS_CON_FLOORSIZE = ['Apartment', 'SingleFamilyResidence'];
+function superficieLD(tipoSchema, m2) {
+  if (!m2) return {};
+  if (TIPOS_CON_FLOORSIZE.includes(tipoSchema))
+    return { floorSize: { '@type': 'QuantitativeValue', value: m2, unitCode: 'MTK' } };
+  return { additionalProperty: { '@type': 'PropertyValue', name: 'Superficie construida', value: m2, unitCode: 'MTK', unitText: 'm²' } };
+}
+
 // ---------------- inmobiliarias / delegaciones ----------------
 const HORARIO = [['Mo,Tu,We,Th,Fr', '10:00', '14:00'], ['Mo,Tu,We,Th,Fr', '16:00', '20:00']];
-function oficinaLD(d) {
+// Desglosa "Praza das Atochas 10, bajo · 15001 A Coruña" en calle y código postal.
+// Google valora la dirección completa en una ficha de negocio local, y el dato ya
+// está en data.js: antes se tiraba y sólo se emitía la localidad.
+function direccionLD(d) {
   const c = CIUDAD[d.ciudad];
-  return { '@context': 'https://schema.org', '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d), url: SITE + ofiUrl(d), image: SITE + '/marca/alboreda-og.png', logo: SITE + '/marca/alboreda-logo-tinta-600.png', telephone: '+34 ' + TEL, priceRange: '€€',
-    address: { '@type': 'PostalAddress', addressLocality: d.ciudad, addressRegion: c.provincia, addressCountry: 'ES' },
+  const base = { '@type': 'PostalAddress', addressLocality: d.ciudad, addressRegion: c.provincia, addressCountry: 'ES' };
+  const partes = String(d.direccion || '').split(' · ');
+  const calle = (partes[0] || '').trim();
+  const cp = (partes[1] || '').match(/^(\d{5})\b/);
+  if (calle) base.streetAddress = calle;
+  if (cp) base.postalCode = cp[1];
+  return base;
+}
+
+function oficinaLD(d) {
+  const ld = { '@context': 'https://schema.org', '@type': 'RealEstateAgent', '@id': SITE + ofiUrl(d) + '#oficina', name: delMarca(d), url: SITE + ofiUrl(d), image: SITE + '/marca/alboreda-og.png', logo: SITE + '/marca/alboreda-logo-tinta-600.png', telephone: '+34 ' + TEL, priceRange: '€€',
+    address: direccionLD(d),
     openingHoursSpecification: HORARIO.map(h => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: h[0].split(',').map(x => 'https://schema.org/' + ({ Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday', Th: 'Thursday', Fr: 'Friday', Sa: 'Saturday' })[x]), opens: h[1], closes: h[2] })),
-    areaServed: d.ciudades.map(x => ({ '@type': 'City', name: x })), parentOrganization: { '@id': SITE + '/#organizacion' } };
+    areaServed: d.ciudades.map(x => ({ '@type': 'City', name: x })),
+    // El nodo matriz se declara con tipo, nombre y url, no sólo con @id: estas páginas
+    // no emiten ORG, así que una referencia suelta se quedaba sin destino y Google no
+    // podía resolverla. Mantiene el mismo @id, de modo que sigue consolidando con la portada.
+    parentOrganization: { '@type': 'Organization', '@id': SITE + '/#organizacion', name: 'Alboreda', url: SITE + '/' } };
+  if (typeof d.lat === 'number' && typeof d.lng === 'number')
+    ld.geo = { '@type': 'GeoCoordinates', latitude: +d.lat.toFixed(5), longitude: +d.lng.toFixed(5) };
+  return ld;
 }
 function buildInmobiliarias() {
   const listaY = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a.join('');
@@ -718,7 +754,15 @@ ${crumbsHTML([['Inicio', '/'], ['Precio de la vivienda', null]])}
 ${tablaHub}
 <p class="small muted" style="margin-top:18px">Estos precios son los de los inmuebles a la venta, no los de las operaciones cerradas: el precio final suele quedar por debajo. Si quieres saber cuánto vale tu casa de verdad, <a class="lnk" href="/vender.html#valoracion">pide una valoración gratuita</a>.</p>
 </div>`;
-  write('/precio-vivienda/', page({ path: '/precio-vivienda/', title: 'Precio de la vivienda por ciudad | Alboreda', desc: `Precio medio del metro cuadrado en ${filas.length} ciudades de España. Datos de la cartera de Alboreda, actualizados.`, robots: robots(true), body: bodyHub, nav: '', pageType: 'static' }));
+  // Esta página se publicaba sin ningún dato estructurado, ni siquiera la miga de pan
+  // que ya mostraba en el HTML. Se emite la miga y el listado de ciudades.
+  const ldHub = [
+    crumbsLD([['Inicio', '/'], ['Precio de la vivienda', '/precio-vivienda/']]),
+    { '@context': 'https://schema.org', '@type': 'ItemList', '@id': SITE + '/precio-vivienda/#listado',
+      name: 'Precio de la vivienda por ciudad', numberOfItems: filas.length,
+      itemListElement: filas.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.c.ciudad, url: SITE + '/precio-vivienda/' + slug(f.c.ciudad) + '/' })) },
+  ];
+  write('/precio-vivienda/', page({ path: '/precio-vivienda/', title: 'Precio de la vivienda por ciudad | Alboreda', desc: `Precio medio del metro cuadrado en ${filas.length} ciudades de España. Datos de la cartera de Alboreda, actualizados.`, robots: robots(true), body: bodyHub, ld: ldHub, nav: '', pageType: 'static' }));
   sitemap.paginas.push({ loc: '/precio-vivienda/', lastmod: HOY, prio: '0.7' });
 
   // --- una por ciudad ---
