@@ -1,0 +1,66 @@
+# Rehace la web con la cartera que tenga el CRM en ese momento.
+# Corre en los servidores de GitHub: no depende de ningún ordenador encendido.
+#
+# El orden de la noche es este:
+#   4:30  el VPS lee el XML de Inmovilla y actualiza el CRM (cron del servidor)
+#   6:15  esto: pide la cartera al CRM, rehace las páginas y las publica
+name: Actualizar cartera
+
+on:
+  schedule:
+    - cron: '15 5 * * *'          # 6:15 en Madrid (5:15 UTC)
+  workflow_dispatch:              # y a mano cuando haga falta
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-cartera
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Pedir la cartera al CRM
+        env:
+          CRM_FEED: ${{ vars.CRM_FEED || 'https://crm.alboreda.com/api/publico/inmuebles.json' }}
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --retry-delay 10 --max-time 120 "$CRM_FEED" -o /tmp/cartera.json
+          # Si el CRM contesta pero manda la cartera vacía, se para aquí: vale más
+          # dejar la web como estaba que publicarla sin un solo inmueble.
+          total=$(node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/cartera.json','utf8')).total||0)")
+          echo "El CRM devuelve $total inmuebles publicados."
+          if [ "$total" -lt 1 ]; then
+            echo "::error::El CRM ha devuelto la cartera vacía. No se toca la web."
+            exit 1
+          fi
+
+      - name: Rehacer las páginas
+        run: |
+          node build/datos-crm.js /tmp/cartera.json
+          node build/build.js
+
+      - name: Publicar si ha cambiado algo
+        run: |
+          set -euo pipefail
+          git config user.name "Alboreda"
+          git config user.email "gruposeocar@gmail.com"
+          if git diff --quiet; then
+            echo "La cartera no ha cambiado: no hay nada que publicar."
+            exit 0
+          fi
+          inmuebles=$(node -e "
+            global.window={};require('./assets/data.js');
+            console.log(global.window.ALBOREDA.inmuebles.length)")
+          git add -A
+          git commit -m "Cartera actualizada: $inmuebles inmuebles publicados"
+          git push

@@ -2,7 +2,35 @@
 
 Web de Alboreda, red nacional de agentes inmobiliarios independientes (Grupo Seocar, S.L.). Se publica con GitHub Pages. Las páginas de SEO se generan como HTML estático con un script de Node.
 
-**Entorno de demostración:** inmuebles, agentes y reseñas son ficticios. Mientras `build/config.json` tenga `"indexable": false`, todas las páginas llevan `noindex`.
+**La cartera es real:** los inmuebles y los agentes salen del CRM (`crm.alboreda.com`), que a su vez los lee cada noche del XML de Inmovilla. Mientras `build/config.json` tenga `"indexable": false`, todas las páginas llevan `noindex`, incluidas las legales.
+
+## De dónde salen los datos
+
+```
+Inmovilla ──(XML diario)──▶ CRM de Alboreda ──(feed)──▶ assets/data.js ──▶ las páginas
+   4:30 en el VPS              crm.alboreda.com        6:15 en GitHub Actions
+```
+
+```
+node build/datos-crm.js                 # pide la cartera a CRM_FEED
+node build/datos-crm.js cartera.json    # o la lee de un fichero
+node build/build.js                     # rehace las páginas
+```
+
+`datos-crm.js` escribe `assets/data.js`, que **no se edita a mano**. Lo hace solo cada
+madrugada el flujo `.github/workflows/actualizar-cartera.yml`, y solo publica si algo ha
+cambiado. Si el CRM contesta con la cartera vacía, el flujo se para y deja la web como
+estaba.
+
+Dos cosas que conviene saber:
+
+- **Las fotos las sirve Inmovilla** (`fotos15.apinmo.com`). Mientras dure ese contrato la
+  web tira de ahí. El CRM ya guarda sitio para la copia propia de cada foto: cuando se
+  descarguen al servidor, se cambia la función `img` de `datos-crm.js` y la web entera
+  pasa a servirlas desde casa.
+- **De los agentes solo se sabe lo que se sabe:** nombre, delegación y cuántos inmuebles
+  llevan. Las reseñas, los idiomas, los años de experiencia y las operaciones cerradas
+  eran datos inventados de la demostración y ya no se publican.
 
 ## Generar la web
 
@@ -34,7 +62,7 @@ También reescribe la cabecera, el pie, `robots` y `canonical` de las páginas r
 - `inmuebles.html` buscador avanzado con filtros y mapa (`noindex`; canonical a la landing limpia)
 - `inmueble.html?ref=`, `agente.html?id=`, `agentes.html`, `delegaciones.html`: redirigen a las URLs nuevas
 - `unete.html`, `vender.html`, `favoritos.html`, `404.html`
-- `assets/data.js` datos de demostración · `assets/app.js` interactividad · `assets/styles.css`
+- `assets/data.js` cartera real, generada (no editar) · `assets/app.js` interactividad · `assets/styles.css`
 - `img/` fotos WebP propias (480/960/1600) · `fuentes/` Inter y Fraunces autoalojadas
 - `crm/` CRM interno de demostración
 
