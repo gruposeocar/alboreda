@@ -1,0 +1,254 @@
+#!/usr/bin/env node
+/* Convierte el feed del CRM en los datos que lee la web.
+   -------------------------------------------------------------------------
+   Uso:
+     node build/datos-crm.js                      lee CRM_FEED (variable de entorno)
+     node build/datos-crm.js feed.json            lee un fichero de disco
+     node build/datos-crm.js --demo               deja los datos de demostración
+
+   Escribe assets/data.js con la misma forma que tenían los datos de
+   demostración, para que build.js y assets/app.js no se enteren del cambio:
+   los mismos nombres de campo y las mismas funciones.
+
+   Dos diferencias con la demostración, y conviene saberlas:
+
+   - Las fotos son direcciones completas del servidor de Inmovilla
+     (fotos15.apinmo.com). Mientras dure ese contrato la web tira de ahí. El CRM
+     ya guarda un hueco para la copia propia de cada foto: el día que se
+     descarguen al servidor, se cambia aquí la función `img` y la web entera
+     pasa a servirlas desde casa.
+   - De los agentes solo se sabe el nombre, su delegación y cuántos inmuebles
+     llevan. No hay reseñas, ni idiomas, ni años de experiencia: eso eran datos
+     inventados de la demostración, y aquí van vacíos a propósito. */
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const DESTINO = path.join(ROOT, 'assets', 'data.js');
+const arg = process.argv[2];
+
+if (arg === '--demo') {
+  console.log('Nada que hacer: assets/data.js se queda como está.');
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------- comunidades
+const COMUNIDAD = {
+  'A Coruña': 'Galicia', 'Lugo': 'Galicia', 'Ourense': 'Galicia', 'Pontevedra': 'Galicia'
+};
+
+const slugify = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+const media = ns => ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
+
+// ---------------------------------------------------------------- lectura
+async function feed() {
+  if (arg && !arg.startsWith('--')) return JSON.parse(fs.readFileSync(arg, 'utf8'));
+  const url = process.env.CRM_FEED;
+  if (!url) {
+    console.error('Falta CRM_FEED (la dirección del feed del CRM) o un fichero como argumento.');
+    process.exit(1);
+  }
+  const r = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  if (!r.ok) throw new Error(`El CRM devolvió ${r.status} al pedir el feed`);
+  return r.json();
+}
+
+// ---------------------------------------------------------------- traducción
+function inmueble(p) {
+  const f = p.ficha || {};
+  // Los párrafos del texto, que la web pinta uno a uno.
+  const descripcion = String(p.descripcion || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+  // La dirección de la ficha, con las palabras que se buscan y la referencia al
+  // final para que sea única: /inmueble/piso-en-venta-3-dormitorios-canido-ferrol-al0123/
+  const slug = slugify([p.tipo, 'en', p.operacion === 'alquiler' ? 'alquiler' : 'venta',
+    p.habitaciones ? p.habitaciones + ' dormitorios' : '', p.zona, p.ciudad].filter(Boolean).join(' '))
+    + '-' + String(p.ref).toLowerCase();
+  return {
+    ref: p.ref,
+    op: p.operacion,
+    tipo: p.tipo,
+    ciudad: p.ciudad,
+    provincia: p.provincia,
+    comunidad: COMUNIDAD[p.provincia] || '',
+    zona: p.zona || '',
+    lat: p.lat, lng: p.lng,
+    precio: p.precio,
+    m2: p.m2 || null,
+    mUtiles: p.m_utiles || null,
+    mParcela: p.m_parcela || null,
+    hab: p.habitaciones || 0,
+    banos: p.banos || 0,
+    planta: p.planta && p.planta !== '0' ? parseInt(p.planta, 10) : null,
+    ascensor: !!f.ascensor,
+    garaje: !!(f.plaza_garaje || f.garaje_doble),
+    trastero: !!f.trastero,
+    terraza: !!(f.terraza || f.terraza_acristalada),
+    piscina: !!(f.piscina_propia || f.piscina_comunitaria),
+    jardin: !!f.jardin,
+    aire: !!(f.aire_acondicionado || f.aire_central || f.bomba_frio_calor),
+    calefaccion: !!(f.calefaccion || f.calefaccion_central),
+    armarios: !!f.armarios_empotrados,
+    amueblado: !!f.amueblado,
+    exterior: !!f.exterior,
+    ultimaPlanta: false,
+    orientacion: f.orientacion || '',
+    mascotas: !!f.admite_mascotas,
+    vistasMar: !!f.vistas_al_mar,
+    estado: p.estado,
+    anio: f.antiguedad || null,
+    energia: f.energia_letra || null,
+    agente: p.agente ? 'ag' + slugify(p.agente) : null,
+    fecha: (p.actualizado || '').slice(0, 10),
+    exclusiva: !!p.exclusiva,
+    destacado: false,
+    bajada: 0,
+    visitaVirtual: !!f.tour_virtual,
+    titulo: p.titulo,
+    fotos: p.fotos || [],
+    descripcion,
+    slug, url: '/inmueble/' + slug + '/'
+  };
+}
+
+function agente(a, delegaciones, inmuebles) {
+  const nombreCompleto = [a.nombre, a.apellidos].filter(Boolean).join(' ');
+  const id = 'ag' + slugify(nombreCompleto);
+  const del = delegaciones.find(d => d.id === a.delegacion_id);
+  return {
+    id,
+    slug: slugify(nombreCompleto),
+    nombre: a.nombre,
+    apellidos: a.apellidos || '',
+    nombreCompleto,
+    iniciales: a.iniciales || (a.nombre[0] + (a.apellidos?.[0] || '')).toUpperCase(),
+    color: '#1d1d1f',
+    delegacion: a.delegacion_id,
+    ciudad: del ? del.central : '',
+    nivel: 'Agente inmobiliario',
+    // Vacíos a propósito: no son datos que existan.
+    especialidades: [],
+    idiomas: [],
+    anios: null,
+    ventas12m: null,
+    valoracion: null,
+    resenas: 0,
+    tel: del ? del.telefono : '',
+    email: null,
+    bio: '',
+    alta: null,
+    verificado: false,
+    activos: a.publicados,
+    url: '/agentes/' + slugify(nombreCompleto) + '/'
+  };
+}
+
+// ---------------------------------------------------------------- escritura
+(async () => {
+  const datos = await feed();
+  const inmuebles = (datos.inmuebles || []).map(inmueble);
+  const agentes = (datos.agentes || []).map(a => agente(a, datos.delegaciones || [], inmuebles));
+
+  // Ciudades: salen de los propios inmuebles, con sus zonas reales.
+  const porCiudad = new Map();
+  for (const p of inmuebles) {
+    const c = porCiudad.get(p.ciudad) || { ciudad: p.ciudad, provincia: p.provincia, lats: [], lngs: [], zonas: new Set() };
+    if (p.lat) c.lats.push(p.lat);
+    if (p.lng) c.lngs.push(p.lng);
+    if (p.zona) c.zonas.add(p.zona);
+    porCiudad.set(p.ciudad, c);
+  }
+  const ciudades = [...porCiudad.values()].map(c => ({
+    ciudad: c.ciudad, slug: slugify(c.ciudad), provincia: c.provincia,
+    comunidad: COMUNIDAD[c.provincia] || '',
+    lat: media(c.lats), lng: media(c.lngs),
+    zonas: [...c.zonas].sort()
+  })).sort((a, b) => a.ciudad.localeCompare(b.ciudad, 'es'));
+
+  // Qué delegación cubre cada ciudad, según los inmuebles que ya tiene.
+  // Solo valen las delegaciones abiertas: el CRM asigna por concello y puede
+  // apuntar a una que todavía está en cartera (Lugo, Ribeira Sacra…), y esa no
+  // tiene página en la web.
+  const abiertas = new Set((datos.delegaciones || []).map(d => d.id));
+  const delDeCiudad = {};
+  for (const p of datos.inmuebles || []) {
+    if (p.delegacion && abiertas.has(p.delegacion)) delDeCiudad[p.ciudad] = p.delegacion;
+  }
+
+  // Hay cartera en concellos que caen fuera de las delegaciones abiertas
+  // (Baralla, Quiroga, Santiago…). No se van a dejar de publicar por eso: cada
+  // uno se cuelga de la delegación abierta que tenga más cerca, medido sobre el
+  // mapa. Cuando se abra la delegación que le toca, se recoloca solo.
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 82);
+  for (const c of ciudades) {
+    if (delDeCiudad[c.ciudad] || !c.lat) continue;
+    const cerca = (datos.delegaciones || []).filter(d => d.lat)
+      .sort((x, y) => km(c, x) - km(c, y))[0];
+    if (cerca) delDeCiudad[c.ciudad] = cerca.id;
+  }
+
+  const delegaciones = (datos.delegaciones || []).map(d => ({
+    id: d.id,
+    nombre: d.nombre + (d.sede ? ' · Sede central' : ''),
+    ciudad: d.central,
+    // Las delegaciones no tienen dirección física de cara al público: solo la localidad.
+    direccion: d.central,
+    tel: d.telefono,
+    sede: !!d.sede,
+    lat: d.lat, lng: d.lng,
+    agentes: agentes.filter(a => a.delegacion === d.id).length,
+    inmuebles: d.publicados,
+    ciudades: Object.keys(delDeCiudad).filter(c => delDeCiudad[c] === d.id).sort(),
+    url: '/inmobiliaria/' + slugify(d.nombre) + '/',
+    marca: d.marca
+  }));
+
+  const tipos = [...new Set(inmuebles.map(p => p.tipo))].sort();
+  const fotosTodas = [...new Set(inmuebles.flatMap(p => p.fotos))];
+
+  const cabecera = `/* Alboreda — cartera real, generada desde el CRM (crm.alboreda.com).
+   NO SE EDITA A MANO: lo reescribe build/datos-crm.js en cada actualización.
+   Generado: ${datos.generado || new Date().toISOString()}
+   Inmuebles publicados: ${inmuebles.length} · Agentes: ${agentes.length} */`;
+
+  const salida = `${cabecera}
+(function () {
+  'use strict';
+  function slugify(s) {
+    return String(s == null ? '' : s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  // Las fotos ya vienen con su dirección completa desde el CRM. El ancho se
+  // acepta para no cambiar las llamadas, pero hoy no se usa: las sirve
+  // Inmovilla tal cual. Cuando se bajen al servidor propio, se cambia aquí.
+  function img(id, w) { return id; }
+  function imgRemote(id, w) { return id; }
+  function resenasDe() { return []; }
+
+  var inmuebles = ${JSON.stringify(inmuebles)};
+  var agentes = ${JSON.stringify(agentes)};
+
+  window.ALBOREDA = {
+    secciones: ${JSON.stringify(datos.secciones || [])},
+    ciudades: ${JSON.stringify(ciudades)},
+    slugify: slugify,
+    delegaciones: ${JSON.stringify(delegaciones)},
+    agentes: agentes,
+    inmuebles: inmuebles,
+    tipos: ${JSON.stringify(tipos)},
+    especialidades: [],
+    resenasDe: resenasDe,
+    img: img,
+    imgRemote: imgRemote,
+    sizes: [480, 960, 1600],
+    fotosTodas: ${JSON.stringify(fotosTodas)}
+  };
+})();
+`;
+  fs.writeFileSync(DESTINO, salida);
+  console.log(`assets/data.js escrito: ${inmuebles.length} inmuebles, ${agentes.length} agentes, ` +
+    `${delegaciones.length} delegaciones, ${ciudades.length} ciudades, ${fotosTodas.length} fotos.`);
+})();
