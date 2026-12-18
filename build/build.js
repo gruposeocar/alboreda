@@ -1070,8 +1070,9 @@ function buildFeed() {
 // ---------------- páginas legales ----------------
 // Aviso legal, privacidad y cookies. Los textos están en build/legal.js, en un
 // solo sitio, para que los datos del titular no se repitan por el código.
-// Siempre indexables aunque la web esté en modo demostración: conviene poder
-// demostrar que estaban publicadas en una fecha dada.
+// Siguen el modo de la web: mientras config.json tenga indexable:false van en
+// noindex como el resto, para que no haya ninguna puerta de entrada desde
+// Google. La fecha de publicación queda acreditada por el historial del repo.
 function buildLegales() {
   const legal = require(path.join(__dirname, 'legal.js'));
   const paginas = [
@@ -1082,7 +1083,7 @@ function buildLegales() {
   paginas.forEach(([url, title, desc, body]) => {
     const nombre = title.split(' | ')[0];
     write(url, page({
-      path: url, title, desc, robots: 'index, follow',
+      path: url, title, desc, robots: robots(true),
       body: `<div class="wrap" style="padding:30px 22px 10px">${crumbsHTML([['Inicio', '/'], [nombre, null]])}</div>` + body,
       nav: '',
       ld: [crumbsLD([['Inicio', '/'], [nombre, url]])]
