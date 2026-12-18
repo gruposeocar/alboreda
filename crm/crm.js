@@ -759,7 +759,7 @@
         '<div class="cbs"><label><input type="checkbox" checked> Enviar contrato de colaboración para firma digital</label><label><input type="checkbox" checked> Crear acceso al CRM y página de agente</label><label><input type="checkbox" checked> Inscribir en el onboarding de 30 días</label></div></form>', {
         wide: true, okText: 'Dar de alta', onOk: function (bg) {
           var d = del(fval(bg, 'del')), n = fval(bg, 'nombre'), a1 = fval(bg, 'apellidos');
-          var a = { id: uid('ag'), slug: '', nombre: n, apellidos: a1, nombreCompleto: n + ' ' + a1.split(' ')[0], iniciales: (n[0] + a1[0]).toUpperCase(), color: '#2f6fdb', delegacion: d.id, ciudad: d.ciudad, nivel: fval(bg, 'nivel'), especialidades: [], idiomas: ['Español'], anios: 0, ventas12m: 0, valoracion: 0, resenas: 0, tel: fval(bg, 'tel'), email: fval(bg, 'email'), bio: '', alta: +ANIO, verificado: false, activos: 0 };
+          var a = { id: uid('ag'), slug: '', nombre: n, apellidos: a1, nombreCompleto: n + ' ' + a1.split(' ')[0], iniciales: (n[0] + a1[0]).toUpperCase(), color: '#121212', delegacion: d.id, ciudad: d.ciudad, nivel: fval(bg, 'nivel'), especialidades: [], idiomas: ['Español'], anios: 0, ventas12m: 0, valoracion: 0, resenas: 0, tel: fval(bg, 'tel'), email: fval(bg, 'email'), bio: '', alta: +ANIO, verificado: false, activos: 0 };
           DB.altas.push(a); DB.planes[a.id] = fval(bg, 'plan'); DB.usuarios.push({ id: 'u-' + a.id, nombre: n + ' ' + a1, rol: 'agente', agente: a.id, delegacion: d.id, iniciales: a.iniciales, color: a.color });
           log('Red', 'Alta de agente ' + n + ' ' + a1); inv(); save(); refreshScope(); toast('Agente dado de alta'); location.hash = '#/agente/' + a.id;
         }
