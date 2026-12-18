@@ -447,7 +447,7 @@
       var pts = [], linea = null;
       function pinta() {
         if (linea) map.removeLayer(linea);
-        if (pts.length > 1) linea = L.polyline(pts, { color: '#8a6a2e', weight: 2, dashArray: '5,5' }).addTo(map);
+        if (pts.length > 1) linea = L.polyline(pts, { color: '#2b4dff', weight: 2, dashArray: '5,5' }).addTo(map);
       }
       function salir() {
         dibujando = false; pts = []; if (linea) { map.removeLayer(linea); linea = null; }
@@ -464,7 +464,7 @@
         if (pts.length >= 3) {
           poly = pts.slice();
           if (capaPoly) map.removeLayer(capaPoly);
-          capaPoly = L.polygon(poly, { color: '#8a6a2e', weight: 2, fillOpacity: .07 }).addTo(map);
+          capaPoly = L.polygon(poly, { color: '#2b4dff', weight: 2, fillOpacity: .07 }).addTo(map);
           salir(); st.pag = '1'; render();
         } else { salir(); }
       };

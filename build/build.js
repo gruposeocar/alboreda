@@ -191,7 +191,7 @@ function page(o) {
 <meta name="robots" content="${o.robots}">
 ${o.canonical === false ? '' : `<link rel="canonical" href="${SITE}${o.canonical || o.path}">`}
 ${o.prev ? `<link rel="prev" href="${SITE}${o.prev}">` : ''}${o.next ? `<link rel="next" href="${SITE}${o.next}">` : ''}
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#0b1220">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/marca/favicon-32.png?v=2" sizes="32x32">
 <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png?v=2">
@@ -518,7 +518,7 @@ function buildAgentes() {
     const otros = D.agentes.filter(x => x.delegacion === a.delegacion && x.id !== a.id).slice(0, 4);
     const cr = [['Inicio', '/'], ['Agentes', '/agentes/'], [delMarca(d), ofiUrl(d)], [a.nombre + ' ' + a.apellidos, a.url]];
     const body = `<section class="profile-hero"><div class="wrap">${av(a, 'xl')}<div><div class="eyebrow">${esc(a.nivel)} · Agente inmobiliario</div><h1>${esc(a.nombre + ' ' + a.apellidos)}</h1>
-<div class="meta"><span>📍 Agente inmobiliario en ${esc(a.ciudad)} · <a href="${ofiUrl(d)}" style="color:#b9975b">${esc(delNombre(d))}</a></span>${a.verificado ? '<span>✓ Agente verificado</span>' : ''}</div></div>
+<div class="meta"><span>📍 Agente inmobiliario en ${esc(a.ciudad)} · <a href="${ofiUrl(d)}" style="color:#ffb27a">${esc(delNombre(d))}</a></span>${a.verificado ? '<span>✓ Agente verificado</span>' : ''}</div></div>
 <div class="actions"><a class="btn" href="#contacto">Contactar</a><a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.25)" href="tel:${a.tel.replace(/ /g, '')}">📞 ${a.tel}</a></div></div></section>
 <div class="wrap">${crumbsHTML(cr)}<div class="detail" style="padding-top:8px"><div>
 <div class="facts"><div><b>${props.length}</b><span>Inmuebles en cartera</span></div><div><b>${a.ventas12m}</b><span>Operaciones últimos 12 meses</span></div><div><b>${a.anios}</b><span>Años de experiencia</span></div><div><b>&lt; 1 h</b><span>Tiempo medio de respuesta</span></div></div>

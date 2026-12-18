@@ -85,7 +85,7 @@
   var ESPECIALIDADES = ['Primera vivienda', 'Obra nueva', 'Inversión', 'Lujo y singulares', 'Alquiler', 'Rural y fincas', 'Locales y oficinas', 'Costa y segunda residencia', 'Herencias', 'Clientes internacionales', 'Reformas y rehabilitación'];
   var IDIOMAS_EXTRA = ['Inglés', 'Francés', 'Portugués', 'Alemán', 'Italiano'];
   var NIVELES = ['Agente', 'Agente', 'Agente', 'Agente senior', 'Agente senior', 'Team leader'];
-  var COLORES = ['#121212', '#2b2b2b', '#3d3a33', '#1f1f1f', '#4a443a', '#2a2724', '#35322c', '#262626'];
+  var COLORES = ['#e86a3a', '#2f6fdb', '#1f9d77', '#8a4fd8', '#d43f6b', '#c48a12', '#0f8fa8', '#5a6b84'];
   var BIOS = [
     'Llegué al sector inmobiliario después de diez años en banca, así que la financiación de mis clientes es algo que cuido desde el primer día.',
     'Conozco cada calle de mi zona porque vivo en ella. Me gusta acompañar a las familias desde la primera visita hasta la firma en notaría.',
