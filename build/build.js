@@ -30,10 +30,12 @@ const ciudadesJS = () => D.ciudades.map(c => [c.ciudad, c.slug, c.provincia]);
 const slug = D.slugify;
 const img = (id, w) => D.img(id, w);
 const srcset = id => `${img(id, 480)} 480w, ${img(id, 960)} 960w`;
-const avifset = id => srcset(id).replace(/\.webp/g, '.avif');
+// Nada de AVIF: el CRM solo guarda webp, y como responde 200 a cualquier ruta
+// que no existe, el navegador se quedaba con el AVIF, recibía una página HTML
+// en lugar de una imagen y no enseñaba ni una sola foto.
 // <picture> con AVIF delante: ~30% menos de bytes en los navegadores que lo soportan
 function picture(id, attrs, sizes, w, h) {
-  return `<picture><source type="image/avif" srcset="${avifset(id)}" sizes="${sizes}"><img ${attrs} src="${img(id, 480)}" srcset="${srcset(id)}" sizes="${sizes}" width="${w}" height="${h}"></picture>`;
+  return `<picture><img ${attrs} src="${img(id, 480)}" srcset="${srcset(id)}" sizes="${sizes}" width="${w}" height="${h}"></picture>`;
 }
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 const plural = (n, s, p) => n === 1 ? s : p;
@@ -468,7 +470,7 @@ function buildFichas() {
     const ucity = urlCiudad(cat, p.op, p.ciudad);
     const body = `<div class="wrap">${crumbsHTML(cr)}
 ${vendido ? `<div class="sold-banner"><b>Este inmueble ya se ha ${p.estado === 'Vendido' ? 'vendido' : 'alquilado'}.</b> Te mostramos opciones parecidas en ${esc(p.ciudad)}. ${ucity ? `<a href="${ucity}">Ver todos los ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div>` : ''}
-<div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'>${p.fotos.slice(0, 5).map((f, i) => `<picture><source type="image/avif" srcset="${avifset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}"><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
+<div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'>${p.fotos.slice(0, 5).map((f, i) => `<picture><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
 <div class="detail"><div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vendido ? `<span class="tag dark">${p.estado}</span>` : badges(p)}<span class="tag blue">${p.op === 'venta' ? 'En venta' : 'En alquiler'}</span></div>
 <h1>${esc(p.titulo)}</h1><p class="muted" style="margin:0 0 10px">📍 ${ub(p)}</p>
@@ -845,7 +847,7 @@ function buildRoot() {
     const heroImg = (h.match(/--hero-img:url\('([^']+)'\)/) || [])[1];
     if (heroImg) {
       h = h.replace(/<link rel="preload" as="image"[^>]*>\n?/, '');
-      h = h.replace('<!--css-->', `<link rel="preload" as="image" href="${heroImg.replace('.webp', '.avif')}" type="image/avif" fetchpriority="high">\n<!--css-->`);
+      h = h.replace('<!--css-->', `<link rel="preload" as="image" href="${heroImg}" type="image/webp" fetchpriority="high">\n<!--css-->`);
     }
     if (f === 'index.html') {
       const dest = disp.filter(p => p.exclusiva && p.op === 'venta' && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);
