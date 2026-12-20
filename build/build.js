@@ -126,6 +126,12 @@ function header(active) {
     '<div class="head-cta"><a class="link" href="/favoritos.html">♡ Favoritos</a><a class="btn sm alerta-cta" href="/alertas.html"><span class="pulso" aria-hidden="true"></span>Crear alerta</a><a class="btn sm ghost" href="/vender.html">Valora tu casa</a></div>' +
     '<button class="burger" aria-label="Menú">☰</button></div></header>';
 }
+// Lo que una persona llama «vivienda». Los portadas de comprar y alquilar
+// enseñan solo esto: quien busca local, garaje o terreno lo pide en el buscador,
+// pero a quien busca casa no se le puede llenar la portada de bajos comerciales.
+const VIVIENDA = /^(piso|casa|chalet|apartamento|[áa]tico|d[úu]plex|estudio|loft|bungalow|villa|casa adosada|casa rural|casa pareada|[áa]tico d[úu]plex|villa de lujo|masia|caser[íi]o|finca r[úu]stica con casa)/i;
+const esVivienda = p => VIVIENDA.test(String(p.tipo || '').trim());
+
 function footer() {
   const top = (cat, op) => D.ciudades.map(c => ({ c, n: countCiudad(cat, op, c.ciudad) })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 8)
     .map(x => `<a href="${urlCiudad(cat, op, x.c.ciudad)}">${esc(cat.Pl)} ${OPS[op].txt} en ${esc(x.c.ciudad)}</a>`).join('');
@@ -655,7 +661,7 @@ ${contacto(d)}</div>
   const markers = D.delegaciones.map(d => ({ ll: [d.lat, d.lng], t: delMarca(d), u: ofiUrl(d), sede: !!d.sede, r: 8 + d.agentes }));
   const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">Dónde estamos</div><h1>Delegaciones de Alboreda</h1><p style="color:#b5bfcf;max-width:660px;margin:0">${D.delegaciones.length} delegaciones y ${D.ciudades.length} ciudades con agentes inmobiliarios de Alboreda. Atendemos siempre con cita previa; el agente de tu zona te acompaña de la valoración a la notaría. Director que conoce el mercado local.</p></div></section>
 <div class="wrap" style="padding:10px 22px 60px">${crumbsHTML([['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/']])}<div id="delmap" class="lazy-map" data-map='${esc(JSON.stringify({ fit: true, markers }))}'><button class="btn ghost sm">Cargar mapa</button></div><div class="grid g3" style="margin-top:26px">${cards}</div>
-<section class="related" style="margin-top:40px"><div><h3>Inmobiliaria por ciudad</h3>${D.ciudades.map(c => `<a href="${cityUrl(c.ciudad)}">Inmobiliaria en ${esc(c.ciudad)}</a>`).join('')}</div></section>
+<section class="related" style="margin-top:40px"><div><h3>Inmobiliaria por ciudad</h3><div class="related-inline">${D.ciudades.map(c => `<a href="${cityUrl(c.ciudad)}">Inmobiliaria en ${esc(c.ciudad)}</a>`).join('')}</div></div></section>
 <div class="band" style="margin-top:40px"><div><h2>¿No hay oficina en tu zona?</h2><p>Buscamos directores de delegación y agentes fundadores para abrir nuevas zonas.</p></div><div style="text-align:right"><a class="btn" href="/unete.html#solicitud">Abrir una oficina</a></div></div></div>`;
   write('/inmobiliaria/', page({ path: '/inmobiliaria/', title: 'Delegaciones de Alboreda Inmobiliaria en España', desc: `Encuentra tu inmobiliaria Alboreda: ${D.delegaciones.length} delegaciones en ${D.ciudades.length} ciudades para comprar, vender y alquilar.`, robots: robots(true), body, nav: 'inmobiliarias', ld: [crumbsLD([['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/']])].concat(D.delegaciones.map(d => oficinaLD(d))) }));
   sitemap.paginas.push({ loc: '/inmobiliaria/', lastmod: HOY, prio: '0.8' });
@@ -703,7 +709,11 @@ function buildHubs() {
       ciudades.map(x => `<a href="${x.u}">${esc(x.c.ciudad)} <span>${x.n}</span></a>`).join('') + '</div></div>';
 
     // últimos inmuebles publicados de esta operación
-    const ultimos = disp.filter(p => p.op === op).slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).slice(0, 12);
+    // Solo viviendas, y lo recien captado primero.
+    const deLaOp = disp.filter(p => p.op === op);
+    const soloCasas = deLaOp.filter(esVivienda);
+    const ultimos = (soloCasas.length >= 4 ? soloCasas : deLaOp)
+      .slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).slice(0, 12);
     const listado = ultimos.length
       ? `<div class="sec-head" style="margin-top:34px"><div><h2>Últimos inmuebles ${OPS[op].txt}</h2><p class="muted">Lo que acaba de entrar en nuestras delegaciones.</p></div><a class="btn ghost sm" href="/inmuebles.html?op=${op}">Ver todos</a></div>
 <div class="grid g4">${ultimos.map(pcard).join('')}</div>` : '';
