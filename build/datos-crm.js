@@ -224,6 +224,9 @@ function agente(a, delegaciones, inmuebles) {
   const tipos = [...new Set(inmuebles.map(p => p.tipo))].sort();
   const fotosTodas = [...new Set(inmuebles.flatMap(p => p.fotos))];
 
+  // De dónde cuelgan las fotos propias. Por defecto el CRM.
+  const baseMedios = (process.env.CRM_MEDIOS || 'https://crm.alboreda.com').replace(/\/$/, '');
+
   const cabecera = `/* Alboreda — cartera real, generada desde el CRM (crm.alboreda.com).
    NO SE EDITA A MANO: lo reescribe build/datos-crm.js en cada actualización.
    Generado: ${datos.generado || new Date().toISOString()}
@@ -236,11 +239,21 @@ function agente(a, delegaciones, inmuebles) {
     return String(s == null ? '' : s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
-  // Las fotos ya vienen con su dirección completa desde el CRM. El ancho se
-  // acepta para no cambiar las llamadas, pero hoy no se usa: las sirve
-  // Inmovilla tal cual. Cuando se bajen al servidor propio, se cambia aquí.
-  function img(id, w) { return id; }
-  function imgRemote(id, w) { return id; }
+  // Una foto puede venir de dos sitios, y mientras dure la descarga conviven:
+  //
+  //   /medios/13141038/1   ya está en el servidor propio: se le pega el ancho
+  //                        y queda .../1-960.webp, que pesa un 80 % menos
+  //   https://fotos15…     todavía en Inmovilla: se sirve tal cual hasta que
+  //                        se baje
+  //
+  // Cuando termine la descarga no quedará ninguna del segundo tipo, y la web
+  // dejará de depender de que Inmovilla siga ahí.
+  var CRM = '${baseMedios}';
+  function img(id, w) {
+    if (typeof id !== 'string' || id.indexOf('/medios/') !== 0) return id;
+    return CRM + id + '-' + (w || 960) + '.webp';
+  }
+  function imgRemote(id, w) { return img(id, w); }
   function resenasDe() { return []; }
 
   var inmuebles = ${JSON.stringify(inmuebles)};
@@ -265,5 +278,7 @@ function agente(a, delegaciones, inmuebles) {
 `;
   fs.writeFileSync(DESTINO, salida);
   console.log(`assets/data.js escrito: ${inmuebles.length} inmuebles, ${agentes.length} agentes, ` +
-    `${delegaciones.length} delegaciones, ${ciudades.length} ciudades, ${fotosTodas.length} fotos.`);
+    `${delegaciones.length} delegaciones, ${ciudades.length} ciudades, ${fotosTodas.length} fotos ` +
+    `(${fotosTodas.filter(f => typeof f === 'string' && f.indexOf('/medios/') === 0).length} ya en el ` +
+    `servidor propio, el resto todavía en Inmovilla).`);
 })();
