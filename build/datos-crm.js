@@ -198,16 +198,24 @@ function agente(a, delegaciones, inmuebles) {
   }
 
   // Hay cartera en concellos que caen fuera de las delegaciones abiertas
-  // (Baralla, Quiroga, Santiago…). No se van a dejar de publicar por eso: cada
-  // uno se cuelga de la delegación abierta que tenga más cerca, medido sobre el
-  // mapa. Cuando se abra la delegación que le toca, se recoloca solo.
+  // (Baralla, Begonte, O Corgo, Quiroga…). No se van a dejar de publicar por
+  // eso: cada uno se atiende desde la delegación abierta que tenga más cerca.
+  //
+  // Pero una cosa es quién lo atiende y otra decir que la oficina está allí.
+  // Baralla, Begonte y O Corgo son de Lugo y Quiroga también, así que ponerlos
+  // en la lista de «Inmobiliaria en…» de Ferrolterra o de A Coruña era
+  // sencillamente falso, y de cara a Google es peor: una página que dice
+  // atender una comarca a 150 km no se la cree nadie. Se quedan atendidos
+  // desde la delegación de guardia, pero fuera de su lista de concellos.
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 82);
+  const fueraDeZona = new Set();
   for (const c of ciudades) {
     if (delDeCiudad[c.ciudad] || !c.lat) continue;
     const cerca = (datos.delegaciones || []).filter(d => d.lat)
       .sort((x, y) => km(c, x) - km(c, y))[0];
-    if (cerca) delDeCiudad[c.ciudad] = cerca.id;
+    if (cerca) { delDeCiudad[c.ciudad] = cerca.id; fueraDeZona.add(c.ciudad); }
   }
+  for (const c of ciudades) c.fueraDeZona = fueraDeZona.has(c.ciudad);
 
   const delegaciones = (datos.delegaciones || []).map(d => ({
     id: d.id,
@@ -220,7 +228,10 @@ function agente(a, delegaciones, inmuebles) {
     lat: d.lat, lng: d.lng,
     agentes: agentes.filter(a => a.delegacion === d.id).length,
     inmuebles: d.publicados,
-    ciudades: Object.keys(delDeCiudad).filter(c => delDeCiudad[c] === d.id).sort(),
+    // `ciudades` es lo que se enseña como zona de la oficina; `atiende` es quién
+    // lleva cada concello, incluidos los que caen fuera y se atienden de prestado.
+    ciudades: Object.keys(delDeCiudad).filter(c => delDeCiudad[c] === d.id && !fueraDeZona.has(c)).sort(),
+    atiende: Object.keys(delDeCiudad).filter(c => delDeCiudad[c] === d.id).sort(),
     url: '/inmobiliaria/' + slugify(d.nombre) + '/',
     marca: d.marca
   }));

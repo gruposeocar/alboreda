@@ -49,7 +49,7 @@ function antiguedad(fecha) {
 function stars(v) { const f = Math.round(v); return '★★★★★'.slice(0, f) + '☆☆☆☆☆'.slice(0, 5 - f); }
 const AG = {}; D.agentes.forEach(a => { AG[a.id] = a; });
 const DEL = {}; D.delegaciones.forEach(d => { DEL[d.id] = d; });
-const DEL_DE_CIUDAD = {}; D.delegaciones.forEach(d => d.ciudades.forEach(c => { DEL_DE_CIUDAD[c] = d; }));
+const DEL_DE_CIUDAD = {}; D.delegaciones.forEach(d => (d.atiende || d.ciudades).forEach(c => { DEL_DE_CIUDAD[c] = d; }));
 // Delegación de un inmueble. No todos están a nombre de una persona: algunos van
 // a nombre de la propia agencia, así que se cae a la delegación de la ciudad.
 const delDe = p => DEL[AG[p.agente]?.delegacion] || DEL_DE_CIUDAD[p.ciudad] || D.delegaciones[0];
@@ -605,7 +605,7 @@ function buildInmobiliarias() {
   D.delegaciones.forEach(d => {
     const ags = D.agentes.filter(a => a.delegacion === d.id).sort((a, b) => b.activos - a.activos);
     const zona = listaY(d.ciudades), pth = ofiUrl(d);
-    const props = disp.filter(p => d.ciudades.includes(p.ciudad)).slice(0, 4);
+    const props = disp.filter(p => (d.atiende || d.ciudades).includes(p.ciudad)).slice(0, 4);
     const faq = [
       [`¿Cómo contacto con ${delMarca(d)}?`, `Por teléfono en el <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a> o por el formulario de esta página. ${esc(HORARIO_TXT)} Las visitas y las reuniones son siempre con cita previa.`],
       [`¿En qué zonas trabaja ${delMarca(d)}?`, `En ${d.ciudades.map(c => `<a href="${cityUrl(c)}">${esc(c)}</a>`).join(', ')} y sus alrededores.`],
@@ -661,7 +661,8 @@ ${contacto(d)}</div>
   const markers = D.delegaciones.map(d => ({ ll: [d.lat, d.lng], t: delMarca(d), u: ofiUrl(d), sede: !!d.sede, r: 8 + d.agentes }));
   const body = `<section class="profile-hero"><div class="wrap" style="display:block"><div class="eyebrow">Dónde estamos</div><h1>Delegaciones de Alboreda</h1><p style="color:#b5bfcf;max-width:660px;margin:0">${D.delegaciones.length} delegaciones y ${D.ciudades.length} ciudades con agentes inmobiliarios de Alboreda. Atendemos siempre con cita previa; el agente de tu zona te acompaña de la valoración a la notaría. Director que conoce el mercado local.</p></div></section>
 <div class="wrap" style="padding:10px 22px 60px">${crumbsHTML([['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/']])}<div id="delmap" class="lazy-map" data-map='${esc(JSON.stringify({ fit: true, markers }))}'><button class="btn ghost sm">Cargar mapa</button></div><div class="grid g3" style="margin-top:26px">${cards}</div>
-<section class="related" style="margin-top:40px"><div><h3>Inmobiliaria por ciudad</h3><div class="related-inline">${D.ciudades.map(c => `<a href="${cityUrl(c.ciudad)}">Inmobiliaria en ${esc(c.ciudad)}</a>`).join('')}</div></div></section>
+<section class="related" style="margin-top:40px"><div><h3>Inmobiliaria por ciudad</h3><div class="related-inline">${D.ciudades.filter(c => !c.fueraDeZona).map(c => `<a href="${cityUrl(c.ciudad)}">Inmobiliaria en ${esc(c.ciudad)}</a>`).join('')}</div></div></section>
+${D.ciudades.some(c => c.fueraDeZona) ? `<section class="related" style="margin-top:28px"><div><h3>Otras zonas donde tenemos inmuebles</h3><p class="muted small" style="margin:-4px 0 10px">Aquí no hay oficina abierta: estos inmuebles los lleva la delegación más cercana.</p><div class="related-inline">${D.ciudades.filter(c => c.fueraDeZona).map(c => `<a href="${cityUrl(c.ciudad)}">Inmuebles en ${esc(c.ciudad)}</a>`).join('')}</div></div></section>` : ''}
 <div class="band" style="margin-top:40px"><div><h2>¿No hay oficina en tu zona?</h2><p>Buscamos directores de delegación y agentes fundadores para abrir nuevas zonas.</p></div><div style="text-align:right"><a class="btn" href="/unete.html#solicitud">Abrir una oficina</a></div></div></div>`;
   write('/inmobiliaria/', page({ path: '/inmobiliaria/', title: 'Delegaciones de Alboreda Inmobiliaria en España', desc: `Encuentra tu inmobiliaria Alboreda: ${D.delegaciones.length} delegaciones en ${D.ciudades.length} ciudades para comprar, vender y alquilar.`, robots: robots(true), body, nav: 'inmobiliarias', ld: [crumbsLD([['Inicio', '/'], ['Inmobiliarias', '/inmobiliaria/']])].concat(D.delegaciones.map(d => oficinaLD(d))) }));
   sitemap.paginas.push({ loc: '/inmobiliaria/', lastmod: HOY, prio: '0.8' });
