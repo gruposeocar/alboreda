@@ -219,7 +219,7 @@ function agente(a, delegaciones, inmuebles) {
 
   const delegaciones = (datos.delegaciones || []).map(d => ({
     id: d.id,
-    nombre: d.nombre + (d.sede ? ' · Sede central' : ''),
+    nombre: d.nombre,
     ciudad: d.central,
     // Las delegaciones no tienen dirección física de cara al público: solo la localidad.
     direccion: d.central,

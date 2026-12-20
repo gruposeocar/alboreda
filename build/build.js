@@ -119,7 +119,10 @@ const countCiudad = (cat, op, ciudad) => (ZONAS.get(zkey(cat, op, ciudad)) || []
 // ---------------- componentes HTML ----------------
 const LOGO = '';
 function header(active) {
-  const links = [['/comprar/', 'Comprar', 'comprar'], ['/alquilar/', 'Alquilar', 'alquilar'], ['/vender.html', 'Vender', 'vender'], ['/inmobiliaria/', 'Delegaciones', 'inmobiliarias']];
+  // El menu de arriba es para lo que viene a hacer la gente: comprar, alquilar
+  // o vender. Las delegaciones siguen teniendo su pagina y su sitio en el pie,
+  // pero no se llevan un cuarto de la barra.
+  const links = [['/comprar/', 'Comprar', 'comprar'], ['/alquilar/', 'Alquilar', 'alquilar'], ['/vender.html', 'Vender', 'vender']];
   return '<div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div>' +
     '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda</span></a>' +
     '<nav class="main" aria-label="Principal">' + links.map(l => `<a href="${l[0]}"${l[2] === active ? ' class="on" aria-current="page"' : ''}>${l[1]}</a>`).join('') + '</nav>' +
@@ -651,7 +654,7 @@ ${contacto(d)}</div>
   // --- índice ---
   const cards = D.delegaciones.map(d => {
     const dir = D.agentes.filter(a => a.delegacion === d.id)[0];
-    return `<div class="dcard" id="${d.id}">${d.sede ? '<span class="tag" style="align-self:start">Sede central</span>' : ''}<h3><a href="${ofiUrl(d)}">${esc(delMarca(d))}</a></h3><div class="small muted">📞 <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a></div>` +
+    return `<div class="dcard" id="${d.id}"><h3><a href="${ofiUrl(d)}">${esc(delMarca(d))}</a></h3><div class="small muted">📞 <a href="tel:+34${TEL.replace(/ /g, '')}">${TEL}</a></div>` +
       `<div class="small">Inmobiliaria en: ${d.ciudades.map(c => `<a class="lnk" href="${cityUrl(c)}">${esc(c)}</a>`).join(', ')}</div><div class="nums"><div><b>${d.agentes}</b>agentes</div><div><b>${d.inmuebles}</b>inmuebles</div></div>` +
       `</div>`;
   }).join('');
