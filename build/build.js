@@ -248,11 +248,11 @@ function buscadorHTML(cat, op, c, level) {
   const ops = [['venta', 'Comprar'], ['alquiler', 'Alquilar']];
   const SECCIONES = [
     ['viviendas', 'Viviendas', ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft', 'Casa', 'Casa adosada', 'Chalet', 'Villa de lujo']],
+    ['locales', 'Locales o naves', ['Local', 'Nave']],
+    ['oficinas', 'Oficinas', ['Oficina']],
+    ['terrenos', 'Terrenos', ['Solar', 'Terreno urbano', 'Terreno rústico']],
     ['garajes', 'Garajes', ['Garaje']],
     ['trasteros', 'Trasteros', ['Trastero']],
-    ['oficinas', 'Oficinas', ['Oficina']],
-    ['locales', 'Locales o naves', ['Local', 'Nave']],
-    ['terrenos', 'Terrenos', ['Solar', 'Terreno urbano', 'Terreno rústico']],
     ['edificios', 'Edificios', ['Edificio', 'Hotel', 'Hostal']]
   ];
   const secActual = (SECCIONES.find(s => s[2].includes(tipoSel)) || SECCIONES.find(s => s[2].some(t => cat.tipos.includes(t))) || SECCIONES[0])[0];
@@ -260,11 +260,8 @@ function buscadorHTML(cat, op, c, level) {
 <div class="tabs">${ops.map(([o, t]) => `<button class="${o === op ? 'on' : ''}" data-op="${o}">${t}</button>`).join('')}<a class="btn sm ghost" style="margin-left:auto" href="/inmuebles.html?op=${op}&amp;tipo=${tipoSel ? encodeURIComponent(tipoSel) : 'cat:' + secActual}" rel="nofollow">Más filtros y mapa</a></div>
 <form id="home-search">
 <div class="field"><label>Dónde</label><input id="hs-q" list="ciudades-dl" placeholder="Ciudad, provincia o barrio" value="${esc(lugar)}"><datalist id="ciudades-dl"></datalist></div>
-<div class="field"><label>Qué buscas</label><select id="hs-tipo">${SECCIONES.map(s => {
-    const cab = `<option value="cat:${s[0]}"${s[0] === secActual && !tipoSel ? ' selected' : ''}>${s[1]}</option>`;
-    if (s[2].length === 1) return cab;
-    return `<optgroup label="${s[1]}">${cab}${s[2].map(t => `<option value="${t}"${t === tipoSel ? ' selected' : ''}>${t}</option>`).join('')}</optgroup>`;
-  }).join('')}</select></div>
+<div class="field"><label>Qué buscas</label><select id="hs-tipo">${SECCIONES.map(s =>
+    `<option value="cat:${s[0]}"${s[0] === secActual ? ' selected' : ''}>${s[1]}</option>`).join('')}</select></div>
 <div class="field"><label>Precio desde</label><input id="hs-min" type="text" inputmode="numeric" placeholder="${op === 'alquiler' ? '400 €' : '50.000 €'}"></div>
 <div class="field"><label>Precio hasta</label><input id="hs-max" type="text" inputmode="numeric" placeholder="${op === 'alquiler' ? '900 €' : '250.000 €'}"></div>
 <button class="btn" style="padding:0 28px">Buscar</button>
