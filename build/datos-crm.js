@@ -83,24 +83,39 @@ function inmueble(p) {
     hab: p.habitaciones || 0,
     banos: p.banos || 0,
     planta: p.planta && p.planta !== '0' ? parseInt(p.planta, 10) : null,
-    ascensor: !!f.ascensor,
-    garaje: !!(f.plaza_garaje || f.garaje_doble),
-    trastero: !!f.trastero,
-    terraza: !!(f.terraza || f.terraza_acristalada),
-    piscina: !!(f.piscina_propia || f.piscina_comunitaria),
-    jardin: !!f.jardin,
-    aire: !!(f.aire_acondicionado || f.aire_central || f.bomba_frio_calor),
-    calefaccion: !!(f.calefaccion || f.calefaccion_central),
-    armarios: !!f.armarios_empotrados,
-    amueblado: !!f.amueblado,
-    exterior: !!f.exterior,
+    // Estas ya vienen como campos propios del CRM; el JSON de la ficha queda de
+    // respaldo por si el feed viniera de una versión anterior.
+    ascensor: !!(p.ascensor ?? f.ascensor),
+    garaje: !!(p.garaje ?? (f.plaza_garaje || f.garaje_doble)),
+    trastero: !!(p.trastero ?? f.trastero),
+    terraza: !!(p.terraza ?? (f.terraza || f.terraza_acristalada)),
+    balcon: !!(p.balcon ?? f.balcon),
+    piscina: !!(p.piscina ?? (f.piscina_propia || f.piscina_comunitaria)),
+    jardin: !!(p.jardin ?? f.jardin),
+    patio: !!(p.patio ?? f.patio),
+    chimenea: !!(p.chimenea ?? f.chimenea),
+    aire: !!(p.aire_acondicionado ?? (f.aire_acondicionado || f.aire_central)),
+    calefaccion: !!(p.calefaccion ?? (f.calefaccion || f.calefaccion_central)),
+    armarios: !!(p.armarios ?? f.armarios_empotrados),
+    amueblado: !!(p.amueblado ?? f.amueblado),
+    exterior: !!(p.exterior ?? f.exterior),
     ultimaPlanta: false,
-    orientacion: f.orientacion || '',
-    mascotas: !!f.admite_mascotas,
-    vistasMar: !!f.vistas_al_mar,
+    orientacion: p.orientacion || f.orientacion || '',
+    mascotas: !!(p.admite_mascotas ?? f.admite_mascotas),
+    vistasMar: !!(p.vistas_al_mar ?? f.vistas_al_mar),
+    adaptado: !!(p.adaptado_movilidad ?? f.adaptado_movilidad),
+    aseos: p.aseos ?? f.aseos ?? null,
+    plazasParking: p.plazas_parking ?? null,
+    gastosComunidad: p.gastos_comunidad ?? null,
+    mSalon: p.m_salon ?? null,
+    mCocina: p.m_cocina ?? null,
+    mTerraza: p.m_terraza ?? null,
+    conservacion: p.conservacion || f.conservacion || '',
     estado: p.estado,
-    anio: f.antiguedad || null,
-    energia: f.energia_letra || null,
+    anio: p.antiguedad || f.antiguedad || null,
+    energia: p.energia_letra || f.energia_letra || null,
+    energiaValor: p.energia_valor ?? null,
+    emisiones: p.emisiones_letra || null,
     agente: p.agente ? 'ag' + slugify(p.agente) : null,
     fecha: (p.actualizado || '').slice(0, 10),
     exclusiva: !!p.exclusiva,
@@ -209,6 +224,9 @@ function agente(a, delegaciones, inmuebles) {
   const tipos = [...new Set(inmuebles.map(p => p.tipo))].sort();
   const fotosTodas = [...new Set(inmuebles.flatMap(p => p.fotos))];
 
+  // De dónde cuelgan las fotos propias. Por defecto el CRM.
+  const baseMedios = (process.env.CRM_MEDIOS || 'https://crm.alboreda.com').replace(/\/$/, '');
+
   const cabecera = `/* Alboreda — cartera real, generada desde el CRM (crm.alboreda.com).
    NO SE EDITA A MANO: lo reescribe build/datos-crm.js en cada actualización.
    Generado: ${datos.generado || new Date().toISOString()}
@@ -221,11 +239,21 @@ function agente(a, delegaciones, inmuebles) {
     return String(s == null ? '' : s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
-  // Las fotos ya vienen con su dirección completa desde el CRM. El ancho se
-  // acepta para no cambiar las llamadas, pero hoy no se usa: las sirve
-  // Inmovilla tal cual. Cuando se bajen al servidor propio, se cambia aquí.
-  function img(id, w) { return id; }
-  function imgRemote(id, w) { return id; }
+  // Una foto puede venir de dos sitios, y mientras dure la descarga conviven:
+  //
+  //   /medios/13141038/1   ya está en el servidor propio: se le pega el ancho
+  //                        y queda .../1-960.webp, que pesa un 80 % menos
+  //   https://fotos15…     todavía en Inmovilla: se sirve tal cual hasta que
+  //                        se baje
+  //
+  // Cuando termine la descarga no quedará ninguna del segundo tipo, y la web
+  // dejará de depender de que Inmovilla siga ahí.
+  var CRM = '${baseMedios}';
+  function img(id, w) {
+    if (typeof id !== 'string' || id.indexOf('/medios/') !== 0) return id;
+    return CRM + id + '-' + (w || 960) + '.webp';
+  }
+  function imgRemote(id, w) { return img(id, w); }
   function resenasDe() { return []; }
 
   var inmuebles = ${JSON.stringify(inmuebles)};
@@ -250,5 +278,7 @@ function agente(a, delegaciones, inmuebles) {
 `;
   fs.writeFileSync(DESTINO, salida);
   console.log(`assets/data.js escrito: ${inmuebles.length} inmuebles, ${agentes.length} agentes, ` +
-    `${delegaciones.length} delegaciones, ${ciudades.length} ciudades, ${fotosTodas.length} fotos.`);
+    `${delegaciones.length} delegaciones, ${ciudades.length} ciudades, ${fotosTodas.length} fotos ` +
+    `(${fotosTodas.filter(f => typeof f === 'string' && f.indexOf('/medios/') === 0).length} ya en el ` +
+    `servidor propio, el resto todavía en Inmovilla).`);
 })();
