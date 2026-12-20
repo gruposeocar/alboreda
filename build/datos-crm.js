@@ -117,7 +117,11 @@ function inmueble(p) {
     energiaValor: p.energia_valor ?? null,
     emisiones: p.emisiones_letra || null,
     agente: p.agente ? 'ag' + slugify(p.agente) : null,
-    fecha: (p.actualizado || '').slice(0, 10),
+    // La fecha que manda es la de captacion: 'actualizado' lo toca cualquier
+    // cambio (y una importacion masiva lo iguala todo), asi que ordenar por ella
+    // dejaba los «ultimos inmuebles» en un orden sin sentido.
+    fecha: (p.captado || p.actualizado || '').slice(0, 10),
+    tocado: (p.actualizado || '').slice(0, 10),
     exclusiva: !!p.exclusiva,
     destacado: false,
     bajada: 0,

@@ -302,7 +302,12 @@ footer.site .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap
 footer.site h4 { color: #fff; font-size: 14px; margin-bottom: 12px; }
 footer.site a { display: block; padding: 3px 0; }
 footer.site a:hover { color: #fff; }
-footer.site .legal { border-top: 1px solid rgba(255, 255, 255, .1); padding-top: 20px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font-size: 12.5px; }
+footer.site .legal { border-top: 1px solid rgba(255, 255, 255, .1); padding-top: 20px; display: flex; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; font-size: 12.5px; }
+/* Los enlaces del pie van en bloque, pero los tres de la linea legal no: con
+   display:block cada uno caia en su renglon y los puntos de separacion se
+   quedaban solos, ocupando media pantalla. */
+footer.site .legal a { display: inline; padding: 0; }
+footer.site .legal span { display: inline-block; }
 
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(40px); background: var(--navy); color: #fff; padding: 12px 20px; border-radius: 10px; opacity: 0; transition: .25s; z-index: 4000; font-size: 14px; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
