@@ -46,7 +46,6 @@ h1, h2 { font-family: var(--serif); font-weight: 600; }
 .btn.sm { padding: 8px 14px; font-size: 14px; }
 
 /* ---------- Cabecera ---------- */
-.demo-bar { background: #2b1d10; color: #ffd9b8; font-size: 12.5px; text-align: center; padding: 6px 12px; }
 header.site { background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 1000; }
 header.site .wrap { display: flex; align-items: center; height: 66px; gap: 28px; }
 .logo { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 23px; font-weight: 600; letter-spacing: -.02em; }
@@ -442,7 +441,6 @@ h1, h2 { font-weight: 600; }
 .logo small { display: none; }
 
 /* --- Cabecera clara --- */
-.demo-bar { background: #14130f; color: #e8e4da; }
 header.site { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
 nav.main a { color: var(--muted); }
 nav.main a:hover, nav.main a.on { color: var(--ink); background: #f3f1ec; }

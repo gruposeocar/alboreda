@@ -123,8 +123,7 @@ function header(active) {
   // o vender. Las delegaciones siguen teniendo su pagina y su sitio en el pie,
   // pero no se llevan un cuarto de la barra.
   const links = [['/comprar/', 'Comprar', 'comprar'], ['/alquilar/', 'Alquilar', 'alquilar'], ['/vender.html', 'Vender', 'vender']];
-  return '<div class="demo-bar">Entorno de demostración · Inmuebles, agentes y datos ficticios</div>' +
-    '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda</span></a>' +
+  return '<header class="site"><div class="wrap"><a class="logo" href="/">' + LOGO + '<span>Alboreda</span></a>' +
     '<nav class="main" aria-label="Principal">' + links.map(l => `<a href="${l[0]}"${l[2] === active ? ' class="on" aria-current="page"' : ''}>${l[1]}</a>`).join('') + '</nav>' +
     '<div class="head-cta"><a class="link" href="/favoritos.html">♡ Favoritos</a><a class="btn sm alerta-cta" href="/alertas.html"><span class="pulso" aria-hidden="true"></span>Crear alerta</a><a class="btn sm ghost" href="/vender.html">Valora tu casa</a></div>' +
     '<button class="burger" aria-label="Menú">☰</button></div></header>';
@@ -933,7 +932,7 @@ function minCSS(css) {
 }
 // Reglas que se ven antes de bajar: van en línea en el <head> para pintar sin esperar a la hoja
 const CRITICO = [':root', '*', 'html', 'body', 'a', 'img', 'picture', 'h1', 'h2', 'h3', 'p',
-  '.wrap', '.btn', '.demo-bar', 'header.site', '.logo', 'nav.main', '.burger', '.head-cta',
+  '.wrap', '.btn', 'header.site', '.logo', 'nav.main', '.burger', '.head-cta',
   '.hero', '.searchbox', '.tabs', '.field', '.land-head', '.crumbs', '.muted', '.lead',
   '.list', '.lcard', '.pcard', '.badges', '.fav', '.alerta-cta', '.ia-form', '.sec-head', '.filters'];
 function troceaCSS(css) {
