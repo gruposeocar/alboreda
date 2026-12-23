@@ -1007,7 +1007,28 @@
     if (pages[page]) pages[page]();
     buscadorCaja();
     paintFavs(); demoForms(); gallery(); calcHipoteca(); lazyMaps(); tasador();
-    var sh = $('[data-share]'); if (sh) sh.onclick = function () { if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(function () {}); else { if (navigator.clipboard) navigator.clipboard.writeText(location.href); toast('Enlace copiado'); } };
+    // Compartir: en el móvil abre el menú del sistema (WhatsApp y demás) y en
+    // el ordenador copia el enlace. El texto lleva la referencia, que es lo que
+    // la gente dice al llamar y lo que hace falta para encontrar el inmueble.
+    $$('[data-share]').forEach(function (sh) {
+      sh.onclick = function () {
+        var txt = sh.getAttribute('data-texto') || document.title;
+        if (navigator.share) {
+          navigator.share({ title: txt, text: txt, url: location.href }).catch(function () {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(txt + ' - ' + location.href);
+          toast('Enlace copiado');
+        } else { toast(location.href); }
+      };
+    });
+    // La referencia se copia de un toque: pasa mucho que la dicten por teléfono.
+    $$('[data-copiar]').forEach(function (el) {
+      el.style.cursor = 'pointer';
+      el.onclick = function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(el.getAttribute('data-copiar'));
+        toast('Referencia ' + el.getAttribute('data-copiar') + ' copiada');
+      };
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -103,7 +103,7 @@ const provConPagina = p => provCiudades[p].length >= 2;
 const ZONAS = new Map();
 function zkey(cat, op, ciudad, zona) { return [cat.key, op, ciudad || '', zona || ''].join('|'); }
 CATS.forEach(cat => cat.ops.forEach(op => {
-  const all = disp.filter(p => p.op === op && cat.tipos.includes(p.tipo));
+  const all = disp.filter(p => esOp(p, op) && cat.tipos.includes(p.tipo));
   D.ciudades.forEach(c => {
     const l = all.filter(p => p.ciudad === c.ciudad);
     // sin anuncios no se genera la página: nada de páginas vacías
@@ -164,19 +164,43 @@ function badges(p) {
   if (p.exclusiva) b.push('<span class="tag dark">Exclusiva</span>');
   return b.join('');
 }
-const precioTxt = p => eur(p.precio) + (p.op === 'alquiler' ? '<small>/mes</small>' : '');
+// Un inmueble puede estar en venta y en alquiler a la vez: entra en los
+// listados de las dos, y en cada uno enseña el precio que toca.
+function esOp(p, op) { return (p.ops || [p.op]).includes(op); }
+const precioVenta = p => eur(p.precio);
+const precioRenta = p => eur(p.precioAlquiler || p.precio) + '<small>/mes</small>';
+function precioTxt(p, op) {
+  const ops = p.ops || [p.op];
+  if (op && ops.includes(op)) return op === 'alquiler' ? precioRenta(p) : precioVenta(p);
+  // Sin contexto —en la ficha— salen los dos, que es lo que hay que ver.
+  if (ops.length > 1) return precioVenta(p) + '<span class="o-sep">o</span>' + precioRenta(p);
+  return ops[0] === 'alquiler' ? precioRenta(p) : precioVenta(p);
+}
+// La referencia, bien visible: es lo que dice la gente por teléfono.
+const refTag = p => `<span class="ref-tag">Ref. ${esc(p.ref)}</span>`;
+// El título viene del CRM con una operación dentro («Local en venta en…»).
+// Si el inmueble está en las dos, en cada listado se dice la que toca, y en la
+// ficha las dos: si no, el de alquiler aparecía anunciado como venta.
+function tituloPara(p, op) {
+  const ops = p.ops || [p.op];
+  if (ops.length < 2) return p.titulo;
+  const cual = op === 'alquiler' ? 'en alquiler' : op === 'venta' ? 'en venta' : 'en venta y alquiler';
+  return /\ben (venta|alquiler)\b/i.test(p.titulo)
+    ? p.titulo.replace(/\ben (venta|alquiler)\b/i, cual)
+    : p.titulo;
+}
 const altTxt = (p, i) => `${p.tipo} ${OPS[p.op].txt} en ${p.zona}, ${p.ciudad}${i ? ' – foto ' + (i + 1) : ''}`;
 const favBtn = p => `<button class="fav" data-ref="${p.ref}" data-precio="${p.precio}" aria-label="Guardar en favoritos">♡</button>`;
-function pcard(p) {
+function pcard(p, op) {
   const d = delDe(p);
-  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}</div></a>` +
-    `<div class="bd"><div class="price">${precioTxt(p)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(p.titulo)}</a></h3><div class="feats">${feats(p)}</div>` +
+  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}</div>${refTag(p)}</a>` +
+    `<div class="bd"><div class="price">${precioTxt(p, op)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(tituloPara(p, op))}</a></h3><div class="feats">${feats(p)}</div>` +
     `<div class="agent-mini"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div></div></article>`;
 }
-function lcard(p, eager) {
+function lcard(p, eager, op) {
   const d = delDe(p);
-  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:900px) 100vw, 330px', 480, 360)}<div class="badges">${badges(p)}</div></a>` +
-    `<div class="bd"><div class="price">${precioTxt(p)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(p.titulo)}</a></h3><div class="feats">${feats(p)}</div>` +
+  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:900px) 100vw, 330px', 480, 360)}<div class="badges">${badges(p)}</div>${refTag(p)}</a>` +
+    `<div class="bd"><div class="price">${precioTxt(p, op)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(tituloPara(p, op))}</a></h3><div class="feats">${feats(p)}</div>` +
     `<p class="ex">${esc(p.descripcion.slice(0, 2).join(' '))}</p>` +
     `<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div><a class="btn sm ghost" href="${p.url}#contacto">Contactar</a></div></div></article>`;
 }
@@ -288,8 +312,11 @@ function introCiudad(c, cat, op, list) {
 }
 
 function statsDe(list, op) {
-  const ppm = list.filter(p => p.m2 > 0).map(p => p.precio / p.m2);
-  return { n: list.length, medio: avg(list.map(p => p.precio)), min: list.length ? Math.min(...list.map(p => p.precio)) : 0, max: list.length ? Math.max(...list.map(p => p.precio)) : 0, ppm: avg(ppm), m2: avg(list.map(p => p.m2)), garaje: list.filter(p => p.garaje).length, ascensor: list.filter(p => p.ascensor).length, terraza: list.filter(p => p.terraza).length };
+  // El precio que cuenta es el de la operación del listado: en «pisos en
+  // alquiler» no puede colarse el precio de venta de uno que está en las dos.
+  const pre = p => op === 'alquiler' ? (p.precioAlquiler || p.precio) : p.precio;
+  const ppm = list.filter(p => p.m2 > 0).map(p => pre(p) / p.m2);
+  return { n: list.length, medio: avg(list.map(pre)), min: list.length ? Math.min(...list.map(pre)) : 0, max: list.length ? Math.max(...list.map(pre)) : 0, ppm: avg(ppm), m2: avg(list.map(p => p.m2)), garaje: list.filter(p => p.garaje).length, ascensor: list.filter(p => p.ascensor).length, terraza: list.filter(p => p.terraza).length };
 }
 const ppmTxt = (v, op) => op === 'alquiler' ? v.toFixed(1).replace('.', ',') + ' €/m² al mes' : num(Math.round(v)) + ' €/m²';
 
@@ -331,7 +358,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
     const byCom = {}; cs.forEach(o => { (byCom[level === 'hub' ? o.x.comunidad : o.x.provincia] = byCom[level === 'hub' ? o.x.comunidad : o.x.provincia] || []).push(o); });
     barriosNav = '<div class="geo-index">' + Object.keys(byCom).map(k => `<div><h4>${esc(k)}${level === 'hub' && provConPagina(byCom[k][0].x.provincia) && byCom[k].every(o => o.x.provincia === byCom[k][0].x.provincia) ? '' : ''}</h4>` + byCom[k].map(o => `<a href="${urlCiudad(cat, op, o.x.ciudad)}">${esc(cat.Pl)} ${OPS[op].txt} en ${esc(o.x.ciudad)} <span>${o.n}</span></a>`).join('') + '</div>').join('') + '</div>';
     if (level === 'hub') {
-      const provs = Object.keys(provCiudades).filter(provConPagina).filter(pv => disp.some(p => p.provincia === pv && p.op === op && cat.tipos.includes(p.tipo)));
+      const provs = Object.keys(provCiudades).filter(provConPagina).filter(pv => disp.some(p => p.provincia === pv && esOp(p, op) && cat.tipos.includes(p.tipo)));
       if (provs.length) barriosNav += '<p class="small muted">Por provincia: ' + provs.map(pv => `<a class="lnk" href="${base(cat, op) + provSlug(pv)}/">${esc(pv)}</a>`).join(' · ') + '</p>';
     }
   }
@@ -392,7 +419,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
     const pPath = pg === 1 ? rootPath : rootPath + 'pagina-' + pg + '/';
     const slice = sorted.slice((pg - 1) * CFG.porPagina, pg * CFG.porPagina);
     const sub = S.n ? `${S.n} ${plural(S.n, 'anuncio', 'anuncios')} · desde ${eur(S.min)}${op === 'alquiler' ? '/mes' : ''}${S.n > 1 ? ' · precio medio ' + eur(S.medio) : ''}` : 'Ahora mismo no hay anuncios';
-    const listHTML = slice.length ? '<div class="list">' + slice.map((p, i) => lcard(p, pg === 1 && i === 0)).join('') + '</div>' :
+    const listHTML = slice.length ? '<div class="list">' + slice.map((p, i) => lcard(p, pg === 1 && i === 0, op)).join('') + '</div>' :
       `<div class="empty"><h3>No hay ${esc(cat.pl)} ${OPS[op].txt} en ${esc(lugarCorto)} ahora mismo</h3><p class="muted">Los agentes de la zona reciben inmuebles nuevos cada semana. Déjales tu búsqueda y te avisarán antes de que se publiquen.</p><a class="btn" href="${c ? cityUrl(c.ciudad) : '/inmobiliaria/'}">Hablar con un agente</a></div>`;
     let pager = '';
     if (pages > 1) {
@@ -416,7 +443,7 @@ ${pg === 1 ? contenido : ''}${alertaBox}${pg === 1 ? barriosNav : ''}${pg === 1 
 
 function buildLandings() {
   CATS.forEach(cat => cat.ops.forEach(op => {
-    const all = disp.filter(p => p.op === op && cat.tipos.includes(p.tipo));
+    const all = disp.filter(p => esOp(p, op) && cat.tipos.includes(p.tipo));
     const b = base(cat, op), hubName = `${cat.Pl} ${OPS[op].txt}`;
     landingPages(cat, op, 'hub', null, null, all, [['Inicio', '/'], [hubName, b]]);
     Object.keys(provCiudades).filter(provConPagina).forEach(pv => {
@@ -466,9 +493,9 @@ function buildFichas() {
     const energia = p.energia === '—' ? '<p class="muted">No aplica para este tipo de inmueble.</p>' : p.energia === 'En trámite' ? '<p class="muted">Certificado energético en trámite.</p>' :
       '<div class="energy">' + E.map((l, i) => `<span class="${l === p.energia ? 'on' : ''}" style="background:${EC[i]}">${l}</span>`).join('') + `</div><p class="small muted" style="margin-top:10px">Calificación de consumo de energía: ${p.energia}</p>`;
     const sim = (() => {
-      let s = disp.filter(x => x.ref !== p.ref && x.op === p.op && x.ciudad === p.ciudad && catDeTipo(x.tipo) === cat);
-      if (s.length < 4) s = s.concat(disp.filter(x => x.ref !== p.ref && x.op === p.op && x.provincia === p.provincia && !s.includes(x) && catDeTipo(x.tipo) === cat));
-      if (s.length < 4) s = s.concat(disp.filter(x => x.ref !== p.ref && x.op === p.op && x.provincia === p.provincia && !s.includes(x)));
+      let s = disp.filter(x => x.ref !== p.ref && esOp(x, p.op) && x.ciudad === p.ciudad && catDeTipo(x.tipo) === cat);
+      if (s.length < 4) s = s.concat(disp.filter(x => x.ref !== p.ref && esOp(x, p.op) && x.provincia === p.provincia && !s.includes(x) && catDeTipo(x.tipo) === cat));
+      if (s.length < 4) s = s.concat(disp.filter(x => x.ref !== p.ref && esOp(x, p.op) && x.provincia === p.provincia && !s.includes(x)));
       return s.slice(0, 4);
     })();
     const fotosBig = p.fotos.map(f => img(f, 1600));
@@ -478,8 +505,9 @@ function buildFichas() {
 ${vendido ? `<div class="sold-banner"><b>Este inmueble ya se ha ${p.estado === 'Vendido' ? 'vendido' : 'alquilado'}.</b> Te mostramos opciones parecidas en ${esc(p.ciudad)}. ${ucity ? `<a href="${ucity}">Ver todos los ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div>` : ''}
 <div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'>${p.fotos.slice(0, 5).map((f, i) => `<picture><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
 <div class="detail"><div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vendido ? `<span class="tag dark">${p.estado}</span>` : badges(p)}<span class="tag blue">${p.op === 'venta' ? 'En venta' : 'En alquiler'}</span></div>
-<h1>${esc(p.titulo)}</h1><p class="muted" style="margin:0 0 10px">📍 ${ub(p)}</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vendido ? `<span class="tag dark">${p.estado}</span>` : badges(p)}${(p.ops || [p.op]).map(o => `<span class="tag blue">${o === 'venta' ? 'En venta' : 'En alquiler'}</span>`).join('')}${p.opcionCompra ? '<span class="tag green">Con opción a compra</span>' : ''}</div>
+<div class="titulo-ref"><h1>${esc(tituloPara(p))}</h1><span class="ref-grande" data-copiar="${esc(p.ref)}" title="Copiar la referencia">Ref. ${esc(p.ref)}</span></div>
+<p class="muted" style="margin:0 0 10px">📍 ${ub(p)}</p>
 <div class="dprice">${precioTxt(p)}${p.bajada && !vendido ? ` <span class="tag green" style="vertical-align:middle">Ha bajado ${eur(p.bajada)}</span>` : ''}</div>
 <div class="facts">${facts.map(f => `<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
 <section class="panel desc"><h2>Descripción</h2>${p.descripcion.map(t => `<p>${esc(t)}</p>`).join('')}</section>
@@ -493,8 +521,9 @@ ${a ? `<div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</
 <form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola${a ? ' ' + esc(a.nombre) : ''}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> He leído la <a href="/privacidad/" target="_blank" rel="noopener">política de privacidad</a> y acepto que Alboreda trate mis datos para responder a mi consulta.</label><button class="btn block">Contactar con ${a ? esc(a.nombre) : esc(delMarca(d))}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${(a?.tel || d.tel).replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" id="wa-ficha" data-ref="${p.ref}" data-titulo="${esc(p.titulo)}" data-url="${SITE}${p.url}" data-tel="34${TEL.replace(/ /g, '')}" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
 <div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
-<div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" data-precio="${p.precio}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn ghost sm" style="flex:1" data-share>Compartir</button></div></div></aside></div>
-<section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(pcard).join('')}</div></section>
+<div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" data-precio="${p.precio}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn sm" style="flex:1" data-share data-texto="${esc(p.titulo + ' (Ref. ' + p.ref + ')')}">Compartir este inmueble</button></div>
+<p class="small muted" style="margin-top:8px;text-align:center">Al compartirlo se manda la referencia <b>${esc(p.ref)}</b>, que es la que hay que decir al llamar.</p></div></aside></div>
+<section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(x => pcard(x, p.op)).join('')}</div></section>
 <div style="height:60px"></div></div>
 <div class="lightbox" id="lightbox"><button class="x" aria-label="Cerrar">✕</button><button class="prev" aria-label="Anterior">‹</button><img alt=""><button class="next" aria-label="Siguiente">›</button><span class="cnt"></span></div>`;
     const tipoSchema = ({ Piso: 'Apartment', Apartamento: 'Apartment', 'Ático': 'Apartment', 'Ático dúplex': 'Apartment', 'Dúplex': 'Apartment', 'Tríplex': 'Apartment', Estudio: 'Apartment', Loft: 'Apartment', Casa: 'SingleFamilyResidence', 'Casa adosada': 'SingleFamilyResidence', Chalet: 'SingleFamilyResidence', 'Villa de lujo': 'SingleFamilyResidence', Hotel: 'Hotel', Hostal: 'Hotel' })[p.tipo] || 'Place';
@@ -693,16 +722,16 @@ function eurM2(list) { return mediana(list.filter(p => p.m2 > 0).map(p => Math.r
 function buildHubs() {
   [['venta', 'comprar'], ['alquiler', 'alquilar']].forEach(([op, slugOp]) => {
     const url = '/' + slugOp + '/';
-    const total = disp.filter(p => p.op === op).length;
+    const total = disp.filter(p => esOp(p, op)).length;
     const cats = CATS.filter(k => k.ops.includes(op)).map(k => {
-      const n = disp.filter(p => p.op === op && k.tipos.includes(p.tipo)).length;
+      const n = disp.filter(p => esOp(p, op) && k.tipos.includes(p.tipo)).length;
       return { k, n };
     }).filter(x => x.n).sort((a, b) => b.n - a.n);
     const tarjetas = '<div class="grid g3 hub-cats">' + cats.map(({ k, n }) =>
       `<a class="hub-cat" href="${base(k, op)}"><b>${k.Pl} ${OPS[op].txt}</b><span>${n} ${plural(n, 'anuncio', 'anuncios')}</span></a>`).join('') + '</div>';
 
     const ciudades = D.ciudades.map(c => {
-      const n = disp.filter(p => p.op === op && p.ciudad === c.ciudad).length;
+      const n = disp.filter(p => esOp(p, op) && p.ciudad === c.ciudad).length;
       const u = CATS.filter(k => k.ops.includes(op)).map(k => urlCiudad(k, op, c.ciudad)).filter(Boolean)[0];
       return { c, n, u };
     }).filter(x => x.n && x.u).sort((a, b) => b.n - a.n).slice(0, 16);
@@ -711,7 +740,7 @@ function buildHubs() {
 
     // últimos inmuebles publicados de esta operación
     // Solo viviendas, y lo recien captado primero.
-    const deLaOp = disp.filter(p => p.op === op);
+    const deLaOp = disp.filter(p => esOp(p, op));
     const soloCasas = deLaOp.filter(esVivienda);
     const ultimos = (soloCasas.length >= 4 ? soloCasas : deLaOp)
       .slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).slice(0, 12);
@@ -759,9 +788,9 @@ ${zonas}
 }
 
 function buildPrecios() {
-  const ciudades = D.ciudades.filter(c => disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta').length >= 4);
+  const ciudades = D.ciudades.filter(c => disp.filter(p => p.ciudad === c.ciudad && esOp(p, 'venta')).length >= 4);
   const fila = c => {
-    const v = disp.filter(p => p.ciudad === c.ciudad && p.op === 'venta' && ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft', 'Casa', 'Casa adosada', 'Chalet', 'Villa de lujo'].includes(p.tipo));
+    const v = disp.filter(p => p.ciudad === c.ciudad && esOp(p, 'venta') && ['Piso', 'Apartamento', 'Ático', 'Ático dúplex', 'Dúplex', 'Tríplex', 'Estudio', 'Loft', 'Casa', 'Casa adosada', 'Chalet', 'Villa de lujo'].includes(p.tipo));
     return { c, v, m2: eurM2(v) };
   };
   const filas = ciudades.map(fila).filter(f => f.m2).sort((a, b) => b.m2 - a.m2);
@@ -790,7 +819,7 @@ ${tablaHub}
   // --- una por ciudad ---
   filas.forEach(f => {
     const c = f.c, u = `/precio-vivienda/${slug(c.ciudad)}/`;
-    const alq = disp.filter(p => p.ciudad === c.ciudad && p.op === 'alquiler' && p.m2 > 0);
+    const alq = disp.filter(p => p.ciudad === c.ciudad && esOp(p, 'alquiler') && p.m2 > 0);
     const zonas = [...new Set(f.v.map(p => p.zona))].map(z => {
       const l = f.v.filter(p => p.zona === z);
       return { z, n: l.length, m2: eurM2(l), med: mediana(l.map(p => p.precio)) };
@@ -861,7 +890,7 @@ function buildRoot() {
       h = h.replace('<!--css-->', `<link rel="preload" as="image" href="${heroImg}" type="image/webp" fetchpriority="high">\n<!--css-->`);
     }
     if (f === 'index.html') {
-      const dest = disp.filter(p => p.exclusiva && p.op === 'venta' && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);
+      const dest = disp.filter(p => p.exclusiva && esOp(p, 'venta') && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);
       const top = D.agentes.slice().sort((a, b) => b.activos - a.activos).slice(0, 4);
       const cities = [['Madrid', '1660361339436-ddd4b85372da'], ['A Coruña', '1698106828998-787ee1cc115c'], ['Barcelona', '1690102067984-03037545d785'], ['Málaga', '1711453414798-e8d60c8731a9'], ['Ferrol', '1695564579540-82ea788878d4'], ['Valencia', '1711452183732-1899e63cf0b3'], ['Vigo', '1595081612273-85a95c19f34e'], ['Narón', '1595081611958-6a3b35524cc9']];
       const cityHTML = cities.filter(c => countCiudad(CATS[0], 'venta', c[0])).map(c => `<a class="city" href="${urlCiudad(CATS[0], 'venta', c[0])}"><img loading="lazy" decoding="async" src="${img(c[1], 480)}" width="480" height="360" alt="Pisos en venta en ${esc(c[0])}"><div><b>Pisos en venta en ${c[0]}</b><span>${countCiudad(CATS[0], 'venta', c[0])} pisos · ${D.agentes.filter(a => a.ciudad === c[0]).length} agentes</span></div></a>`).join('');

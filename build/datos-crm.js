@@ -64,12 +64,21 @@ function inmueble(p) {
   const descripcion = String(p.descripcion || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
   // La dirección de la ficha, con las palabras que se buscan y la referencia al
   // final para que sea única: /inmueble/piso-en-venta-3-dormitorios-canido-ferrol-al0123/
-  const slug = slugify([p.tipo, 'en', p.operacion === 'alquiler' ? 'alquiler' : 'venta',
+  // Un inmueble puede estar en venta y en alquiler a la vez, y también en
+  // alquiler con opción a compra. En la web vive en una sola ficha —la de
+  // venta, que es la que manda— pero sale en los listados de las dos, con su
+  // precio en cada uno. `ops` dice en cuáles entra.
+  const ops = p.operacion === 'alquiler' ? ['alquiler']
+    : p.operacion === 'ambas' || p.operacion === 'opcion_compra' ? ['venta', 'alquiler']
+    : ['venta'];
+  const slug = slugify([p.tipo, 'en', ops.length > 1 ? 'venta y alquiler' : ops[0],
     p.habitaciones ? p.habitaciones + ' dormitorios' : '', p.zona, p.ciudad].filter(Boolean).join(' '))
     + '-' + String(p.ref).toLowerCase();
   return {
     ref: p.ref,
-    op: p.operacion,
+    op: ops[0],
+    ops,
+    opcionCompra: p.operacion === 'opcion_compra',
     tipo: p.tipo,
     ciudad: p.ciudad,
     provincia: p.provincia,
@@ -77,6 +86,7 @@ function inmueble(p) {
     zona: p.zona || '',
     lat: p.lat, lng: p.lng,
     precio: p.precio,
+    precioAlquiler: p.precio_alquiler || null,
     m2: p.m2 || null,
     mUtiles: p.m_utiles || null,
     mParcela: p.m_parcela || null,
