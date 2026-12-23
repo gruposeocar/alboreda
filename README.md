@@ -57,6 +57,28 @@ También reescribe la cabecera, el pie, `robots` y `canonical` de las páginas r
 
 **Para indexar:** poner `"indexable": true` en `build/config.json`, volver a generar y publicar. Las páginas con menos de `minimoIndexable` anuncios quedan en `noindex, follow`.
 
+## La referencia y los dos precios
+
+La referencia sale ahora en la foto de cada anuncio y al lado del título de la
+ficha, donde se copia de un toque. Es lo que dice la gente al llamar («llamo
+por el AL0123») y antes había que buscarla dentro.
+
+Un inmueble puede estar en venta y en alquiler a la vez, o en alquiler con
+opción a compra. En el CRM son las operaciones `ambas` y `opcion_compra`, y de
+ahí salen dos campos:
+
+- `ops`: en qué listados entra (`["venta","alquiler"]`).
+- `precioAlquiler`: la renta, aparte del precio de venta.
+
+La ficha es una sola —la de venta, que es la que manda— pero aparece en los
+listados de las dos operaciones, con su precio en cada uno, y el título se
+adapta: «Local en alquiler…» en los de alquiler y «Local en venta y
+alquiler…» en la ficha. Las medias y los «desde» de cada listado se calculan
+con el precio de esa operación.
+
+El botón de compartir manda el título con la referencia dentro, para que quien
+lo reciba por WhatsApp pueda decirla al llamar.
+
 ## Otras páginas
 
 - `inmuebles.html` buscador avanzado con filtros y mapa (`noindex`; canonical a la landing limpia)

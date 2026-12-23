@@ -655,3 +655,24 @@ table.cmp-tabla td.mejor { color: var(--accent); font-weight: 600; }
 .related.busquedas a { break-inside: avoid; }
 @media (max-width: 760px) { .related.busquedas > div { columns: 2; } }
 @media (max-width: 480px) { .related.busquedas > div { columns: 1; } }
+
+/* ---------- La referencia, visible ---------- */
+/* Por teléfono la gente dice «llamo por el AL0123» y hasta ahora había que
+   buscarla dentro de la ficha. Ahora sale en la foto de cada anuncio y al lado
+   del título, y se copia de un toque. */
+.ref-tag {
+  position: absolute; bottom: 10px; left: 10px;
+  background: rgba(17, 17, 17, .78); color: #fff;
+  font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  padding: 4px 9px; border-radius: 999px; backdrop-filter: blur(4px);
+}
+.titulo-ref { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.titulo-ref h1 { margin: 0; }
+.ref-grande {
+  display: inline-block; border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px 12px; font-size: 14px; font-weight: 600; letter-spacing: .04em;
+  color: var(--ink); background: var(--bg); white-space: nowrap;
+}
+.ref-grande:hover { border-color: var(--ink); }
+/* Los dos precios del que se vende y se alquila a la vez. */
+.price .o-sep, .dprice .o-sep { margin: 0 8px; font-weight: 400; color: var(--muted); font-size: .8em; }
