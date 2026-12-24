@@ -912,7 +912,10 @@ function buildRoot() {
         .sort((a, b) => b.n - a.n)
         .slice(0, 8)
         .map(x => {
-          const deAhi = disp.filter(p => p.ciudad === x.ciudad && esOp(p, 'venta'));
+          // Los mismos inmuebles que se cuentan arriba: pisos en venta de esa
+          // ciudad. Si aquí se cogieran todos los tipos saldría «1 piso · 5
+          // agentes», que no se sostiene.
+          const deAhi = (ZONAS.get(zkey(CATS[0], 'venta', x.ciudad)) || []);
           const conFoto = deAhi.find(p => p.fotos && p.fotos.length);
           const foto = conFoto ? img(conFoto.fotos[0], 480) : '';
           /* Cuántos agentes atienden esa ciudad. Antes se contaban los que
