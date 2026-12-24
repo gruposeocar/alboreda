@@ -58,6 +58,9 @@ async function feed() {
 }
 
 // ---------------------------------------------------------------- traducción
+// Tipos a los que no les corresponde certificado energético.
+const SIN_CERTIFICADO = ['Solar', 'Terreno urbano', 'Terreno rústico', 'Garaje', 'Trastero'];
+
 function inmueble(p) {
   const f = p.ficha || {};
   // Los párrafos del texto, que la web pinta uno a uno.
@@ -76,6 +79,10 @@ function inmueble(p) {
     + '-' + String(p.ref).toLowerCase();
   return {
     ref: p.ref,
+    // La referencia que el inmueble tenía en SC Inmobiliarias. Mientras
+    // scinmobiliarias.com siga en pie hay quien llama diciendo «el SC01965»,
+    // y si aquí no aparece no hay forma de que cuadre con lo que vio.
+    refSC: p.ref_inmovilla || null,
     op: ops[0],
     ops,
     opcionCompra: p.operacion === 'opcion_compra',
@@ -123,7 +130,12 @@ function inmueble(p) {
     conservacion: p.conservacion || f.conservacion || '',
     estado: p.estado,
     anio: p.antiguedad || f.antiguedad || null,
-    energia: p.energia_letra || f.energia_letra || null,
+    // Certificado energético. Si no hay letra no se deja en blanco: en un solar
+    // o un garaje no hace falta («—»), y en una vivienda que no lo tiene lo
+    // honesto es decir que está en trámite, que es lo que exige la ley para
+    // poder anunciarla.
+    energia: p.energia_letra || f.energia_letra ||
+      (SIN_CERTIFICADO.includes(p.tipo) ? '—' : 'En trámite'),
     energiaValor: p.energia_valor ?? null,
     emisiones: p.emisiones_letra || null,
     agente: p.agente ? 'ag' + slugify(p.agente) : null,
@@ -144,14 +156,25 @@ function inmueble(p) {
 }
 
 function agente(a, delegaciones, inmuebles) {
-  const nombreCompleto = [a.nombre, a.apellidos].filter(Boolean).join(' ');
+  // Nombre y primer apellido, no los dos. En la web se presenta a una persona,
+  // no se rellena un formulario: «Yolanda Castiñeira» basta y se lee mejor.
+  // Los compuestos con partícula se respetan («De Castro», «Del Río»), que si
+  // no quedan cortados a la mitad.
+  const PARTICULAS = ['de', 'del', 'la', 'las', 'los', 'da', 'do', 'dos', 'van', 'von', "d'"];
+  const trozos = String(a.apellidos || '').trim().split(/\s+/).filter(Boolean);
+  const primerApellido = [];
+  for (const t of trozos) {
+    primerApellido.push(t);
+    if (!PARTICULAS.includes(t.toLowerCase())) break;
+  }
+  const nombreCompleto = [a.nombre, primerApellido.join(' ')].filter(Boolean).join(' ');
   const id = 'ag' + slugify(nombreCompleto);
   const del = delegaciones.find(d => d.id === a.delegacion_id);
   return {
     id,
     slug: slugify(nombreCompleto),
     nombre: a.nombre,
-    apellidos: a.apellidos || '',
+    apellidos: primerApellido.join(' '),
     nombreCompleto,
     iniciales: a.iniciales || (a.nombre[0] + (a.apellidos?.[0] || '')).toUpperCase(),
     color: '#1d1d1f',
