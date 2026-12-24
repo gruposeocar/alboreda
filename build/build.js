@@ -155,6 +155,11 @@ function feats(p) {
   if (p.banos) f.push(`<span>${p.banos} baño${p.banos > 1 ? 's' : ''}</span>`);
   f.push(`<span>${num(p.m2)} m²</span>`);
   if (p.planta != null) f.push(`<span>${p.planta === 0 ? 'Bajo' : p.planta + 'ª planta'}</span>`);
+  // El ascensor decide si alguien entra a ver un tercero o pasa de largo, así
+  // que se dice en el listado y no solo dentro de la ficha. Cuando el inmueble
+  // está en una planta alta, que no lo tenga también es información.
+  if (p.ascensor) f.push('<span>Ascensor</span>');
+  else if (p.planta != null && p.planta >= 2) f.push('<span>Sin ascensor</span>');
   if (p.garaje) f.push('<span>Garaje</span>');
   return f.join('');
 }
@@ -208,7 +213,10 @@ function acard(a) {
   return `<a class="acard" href="${a.url}"><div class="top">${av(a, 'lg')}<div><h3>${esc(a.nombre + ' ' + a.apellidos)}</h3><div class="role">${esc(a.nivel)} · ${esc(a.ciudad)}</div>` +
     `</div></div>` +
     (a.especialidades?.length ? `<div class="chips">${a.especialidades.map(e => `<span class="chip">${esc(e)}</span>`).join('')}</div>` : '') +
-    `<div class="kpis"><div><b>${a.activos}</b><span>en cartera</span></div></div>` +
+    // Sin el recuento de cartera: a quien busca casa no le dice nada cuántos
+    // inmuebles lleva un agente, y comparar a unos con otros por ese número
+    // tampoco ayuda a elegir.
+    '' +
     `<div class="small muted">${esc(delMarca(d))}</div></a>`;
 }
 function crumbsHTML(items) {
@@ -505,7 +513,7 @@ ${vendido ? `<div class="sold-banner"><b>Este inmueble ya se ha ${p.estado === '
 <div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'>${p.fotos.slice(0, 5).map((f, i) => `<picture><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
 <div class="detail"><div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vendido ? `<span class="tag dark">${p.estado}</span>` : badges(p)}${(p.ops || [p.op]).map(o => `<span class="tag blue">${o === 'venta' ? 'En venta' : 'En alquiler'}</span>`).join('')}${p.opcionCompra ? '<span class="tag green">Con opción a compra</span>' : ''}</div>
-<div class="titulo-ref"><h1>${esc(tituloPara(p))}</h1><span class="ref-grande" data-copiar="${esc(p.ref)}" title="Copiar la referencia">Ref. ${esc(p.ref)}</span></div>
+<div class="titulo-ref"><h1>${esc(tituloPara(p))}</h1><span class="ref-grande" data-copiar="${esc(p.ref)}" title="Copiar la referencia">Ref. ${esc(p.ref)}${p.refSC ? ` <small class="ref-sc">(antes ${esc(p.refSC)})</small>` : ''}</span></div>
 <p class="muted" style="margin:0 0 10px">📍 ${ub(p)}</p>
 <div class="dprice">${precioTxt(p)}${p.bajada && !vendido ? ` <span class="tag green" style="vertical-align:middle">Ha bajado ${eur(p.bajada)}</span>` : ''}</div>
 <div class="facts">${facts.map(f => `<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
@@ -891,8 +899,34 @@ function buildRoot() {
     if (f === 'index.html') {
       const dest = disp.filter(p => p.exclusiva && esOp(p, 'venta') && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);
       const top = D.agentes.slice().sort((a, b) => b.activos - a.activos).slice(0, 4);
-      const cities = [['Madrid', '1660361339436-ddd4b85372da'], ['A Coruña', '1698106828998-787ee1cc115c'], ['Barcelona', '1690102067984-03037545d785'], ['Málaga', '1711453414798-e8d60c8731a9'], ['Ferrol', '1695564579540-82ea788878d4'], ['Valencia', '1711452183732-1899e63cf0b3'], ['Vigo', '1595081612273-85a95c19f34e'], ['Narón', '1595081611958-6a3b35524cc9']];
-      const cityHTML = cities.filter(c => countCiudad(CATS[0], 'venta', c[0])).map(c => `<a class="city" href="${urlCiudad(CATS[0], 'venta', c[0])}"><img loading="lazy" decoding="async" src="${img(c[1], 480)}" width="480" height="360" alt="Pisos en venta en ${esc(c[0])}"><div><b>Pisos en venta en ${c[0]}</b><span>${countCiudad(CATS[0], 'venta', c[0])} pisos · ${D.agentes.filter(a => a.ciudad === c[0]).length} agentes</span></div></a>`).join('');
+      /* Las ciudades de la portada.
+         Antes era una lista escrita a mano —Madrid, Barcelona, Málaga…— con
+         identificadores de fotos de Unsplash que venían de la demostración.
+         Dos problemas: las fotos salían rotas, porque esos identificadores ya
+         no se resuelven contra nada, y las ciudades eran sitios donde no hay
+         ni un inmueble. Ahora salen de la cartera, con una foto de un inmueble
+         de verdad de cada ciudad. */
+      const cityHTML = D.ciudades
+        .map(c => ({ ciudad: c.ciudad, n: countCiudad(CATS[0], 'venta', c.ciudad) }))
+        .filter(x => x.n)
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 8)
+        .map(x => {
+          const deAhi = disp.filter(p => p.ciudad === x.ciudad && esOp(p, 'venta'));
+          const conFoto = deAhi.find(p => p.fotos && p.fotos.length);
+          const foto = conFoto ? img(conFoto.fotos[0], 480) : '';
+          /* Cuántos agentes atienden esa ciudad. Antes se contaban los que
+             tienen allí la central de su delegación, y por eso Narón salía con
+             «0 agentes» teniendo siete pisos: nadie tiene la central en Narón.
+             Lo que importa es quién lleva inmuebles allí, que es quien va a
+             coger el teléfono. */
+          const ags = new Set(deAhi.map(p => p.agente).filter(Boolean)).size;
+          return `<a class="city" href="${urlCiudad(CATS[0], 'venta', x.ciudad)}">` +
+            (foto ? `<img loading="lazy" decoding="async" src="${foto}" width="480" height="360" alt="Pisos en venta en ${esc(x.ciudad)}">` : '') +
+            `<div><b>Pisos en venta en ${esc(x.ciudad)}</b><span>${x.n} ${x.n === 1 ? 'piso' : 'pisos'}` +
+            (ags ? ` · ${ags} ${ags === 1 ? 'agente' : 'agentes'}` : '') +
+            `</span></div></a>`;
+        }).join('');
       h = h.replace(/<!--destacados-->[\s\S]*?<!--\/destacados-->/, '<!--destacados-->' + dest.map(pcard).join('') + '<!--/destacados-->');
       h = h.replace(/<!--topagentes-->[\s\S]*?<!--\/topagentes-->/, '<!--topagentes-->' + top.map(acard).join('') + '<!--/topagentes-->');
       h = h.replace(/<!--ciudades-->[\s\S]*?<!--\/ciudades-->/, '<!--ciudades-->' + cityHTML + '<!--/ciudades-->');
