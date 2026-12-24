@@ -1,6 +1,6 @@
 /* Alboreda — cartera real, generada desde el CRM (crm.alboreda.com).
    NO SE EDITA A MANO: lo reescribe build/datos-crm.js en cada actualización.
-   Generado: 2026-12-24T14:31:51.435Z
+   Generado: 2026-12-24T14:39:30.606Z
    Inmuebles publicados: 199 · Agentes: 8 */
 (function () {
   'use strict';
