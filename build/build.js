@@ -1025,8 +1025,27 @@ function buildRoot() {
     }
     const heroImg = (h.match(/--hero-img:url\('([^']+)'\)/) || [])[1];
     if (heroImg) {
+      /* El heroe se pinta con image-set(), asi que el navegador usa el AVIF y el
+         webp solo es el respaldo. Precargar el webp, como se hacia antes, bajaba
+         84 KB que no se llegaban a usar y dejaba sin precargar la imagen que de
+         verdad se pinta (que es ademas el elemento del LCP). */
+      const heroAvif = heroImg.replace(/\.webp$/, '.avif');
+      const hayAvif = fs.existsSync(path.join(ROOT, heroAvif.replace(/^\//, '')));
+      const pre = hayAvif
+        ? `<link rel="preload" as="image" href="${heroAvif}" type="image/avif" fetchpriority="high">`
+        : `<link rel="preload" as="image" href="${heroImg}" type="image/webp" fetchpriority="high">`;
       h = h.replace(/<link rel="preload" as="image"[^>]*>\n?/, '');
-      h = h.replace('<!--css-->', `<link rel="preload" as="image" href="${heroImg}" type="image/webp" fetchpriority="high">\n<!--css-->`);
+      h = h.replace('<!--css-->', `${pre}\n<!--css-->`);
+
+      /* Version de 960 px para moviles: en una pantalla de 400 px de ancho no
+         tiene sentido bajar la de 1600 (60 KB en AVIF frente a 28 KB). */
+      const peq = heroImg.replace(/-1600\.webp$/, '-960');
+      if (peq !== heroImg && fs.existsSync(path.join(ROOT, (peq + '.webp').replace(/^\//, '')))) {
+        const setPeq = fs.existsSync(path.join(ROOT, (peq + '.avif').replace(/^\//, '')))
+          ? `image-set(url('${peq}.avif') type('image/avif'),url('${peq}.webp') type('image/webp'))`
+          : `url('${peq}.webp')`;
+        h = h.replace(/(<section class="hero" style="[^"]*)(")/, `$1;--hero-img-s:${setPeq}$2`);
+      }
     }
     if (f === 'index.html') {
       const dest = disp.filter(p => p.exclusiva && esOp(p, 'venta') && ['Piso', 'Casa', 'Chalet', 'Ático', 'Dúplex'].includes(p.tipo)).slice(0, 6);

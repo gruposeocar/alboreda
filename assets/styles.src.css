@@ -730,3 +730,7 @@ table.cmp-tabla td.mejor { color: var(--accent); font-weight: 600; }
   border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; font-size: 14px;
 }
 .cerrado-aviso a { color: var(--accent-2); font-weight: 600; }
+/* En movil, el heroe usa la version de 960 px cuando la pagina la declara. */
+@media (max-width:700px){
+  .hero::before{background-image:linear-gradient(180deg,rgba(11,18,32,.78),rgba(11,18,32,.58)),var(--hero-img-s,var(--hero-img))}
+}
