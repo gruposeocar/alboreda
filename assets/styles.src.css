@@ -674,3 +674,7 @@ table.cmp-tabla td.mejor { color: var(--accent); font-weight: 600; }
 .ref-grande:hover { border-color: var(--ink); }
 /* Los dos precios del que se vende y se alquila a la vez. */
 .price .o-sep, .dprice .o-sep { margin: 0 8px; font-weight: 400; color: var(--muted); font-size: .8em; }
+
+/* Ficha de inmueble: en pantallas muy estrechas (320 px) el contenido de la
+   columna forzaba 2 px de más y la página se movía hacia los lados. */
+.detail > * { min-width: 0; }
