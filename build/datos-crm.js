@@ -60,6 +60,14 @@ async function feed() {
 // ---------------------------------------------------------------- traducción
 // Tipos a los que no les corresponde certificado energético.
 const SIN_CERTIFICADO = ['Solar', 'Terreno urbano', 'Terreno rústico', 'Garaje', 'Trastero'];
+// Estado de conservación tal y como se va a leer en la ficha. Inmovilla escribe
+// «Reformar Parcialmente» con mayúscula en medio, y manda «Ninguno» cuando no
+// sabe en qué estado está.
+function conserva(v) {
+  const t = String(v == null ? '' : v).trim();
+  if (!t || /^(ninguno|no indicado|sin especificar|otros)$/i.test(t)) return '';
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+}
 
 function inmueble(p) {
   const f = p.ficha || {};
@@ -127,7 +135,16 @@ function inmueble(p) {
     mSalon: p.m_salon ?? null,
     mCocina: p.m_cocina ?? null,
     mTerraza: p.m_terraza ?? null,
-    conservacion: p.conservacion || f.conservacion || '',
+    // «Ninguno» es lo que manda Inmovilla cuando no tiene el dato: no es un
+    // estado de conservación y no se publica.
+    conservacion: conserva(p.conservacion || f.conservacion),
+    // Plantas que tiene el edificio, no la planta del inmueble. Se dice en las
+    // fichas de los portales y ayuda a entender un tercero sin ascensor.
+    plantasEdificio: p.plantas_edificio ?? f.plantas_edificio ?? null,
+    // Del agua caliente lo que interesa es de qué es (gas natural, eléctrica,
+    // butano), no si la hay.
+    aguaCaliente: p.agua_caliente || f.agua_caliente || '',
+    suelo: p.tipo_suelo || f.tipo_suelo || '',
     estado: p.estado,
     anio: p.antiguedad || f.antiguedad || null,
     // Certificado energético. Si no hay letra no se deja en blanco: en un solar
@@ -138,6 +155,7 @@ function inmueble(p) {
       (SIN_CERTIFICADO.includes(p.tipo) ? '—' : 'En trámite'),
     energiaValor: p.energia_valor ?? null,
     emisiones: p.emisiones_letra || null,
+    emisionesValor: p.emisiones_valor ?? null,
     agente: p.agente ? 'ag' + slugify(p.agente) : null,
     // La fecha que manda es la de captacion: 'actualizado' lo toca cualquier
     // cambio (y una importacion masiva lo iguala todo), asi que ordenar por ella
@@ -149,6 +167,17 @@ function inmueble(p) {
     bajada: 0,
     visitaVirtual: !!f.tour_virtual,
     titulo: p.titulo,
+    // El vídeo del inmueble es un enlace de YouTube; los planos, fotos como
+    // las demás. Mientras el CRM no los mande vienen vacíos y la ficha no
+    // pinta esas secciones.
+    video: p.video || p.video_youtube || null,
+    planos: p.planos || [],
+    // Qué se ve en cada foto, en el mismo orden que `fotos` («Cocina»,
+    // «Baño»). Las va a etiquetar el CRM de forma automática.
+    fotosEtiquetas: p.fotos_etiquetas || [],
+    // Dos líneas escritas para el listado. Si no vienen, la web usa las dos
+    // primeras frases de la descripción.
+    resumen: p.resumen || '',
     fotos: p.fotos || [],
     descripcion,
     slug, url: '/inmueble/' + slug + '/'

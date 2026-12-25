@@ -62,6 +62,9 @@ const cityUrl = c => {
   return slug(c) === ofiUrl(d).split('/')[2] ? ofiUrl(d) : '/inmobiliaria/' + slug(c) + '/';
 };
 const disp = D.inmuebles.filter(p => p.estado === 'Disponible');
+// Los tipos que de verdad hay publicados ahora mismo, para no ofrecer en los
+// buscadores tipologías con cero anuncios.
+const TIPOS_EN_CARTERA = new Set(disp.map(p => p.tipo));
 const written = [];
 const sitemap = { paginas: [], zonas: [], inmuebles: [], agentes: [] };
 
@@ -149,18 +152,43 @@ function footer() {
     '<span><a href="/aviso-legal/">Aviso legal</a> · <a href="/privacidad/">Privacidad</a> · <a href="/cookies/">Cookies</a></span></div></div></footer>';
 }
 function av(a, cls) { return `<span class="av ${cls || ''}" style="background:${a.color}">${esc(a.iniciales)}${a.verificado ? '<i class="ver" title="Agente verificado">✓</i>' : ''}</span>`; }
+// La superficie que cuenta no es la misma en todos los tipos: en un solar o un
+// terreno lo que se vende es la parcela, y los metros construidos vienen vacíos.
+// Cogerlos sin mirar dejaba «0 m²» en la ficha y, al dividir el precio entre
+// cero, un «∞ €/m²» en el precio por metro.
+const esSuelo = p => /^(Solar|Terreno )/.test(p.tipo);
+// Inmovilla manda «Ninguno» cuando no tiene el dato de conservación: 45 de los
+// 199 inmuebles vienen así, y publicarlo tal cual no dice nada a nadie.
+const conservacionTxt = p => /^(ninguno|no indicado|sin especificar)$/i.test(String(p.conservacion || '').trim()) ? '' : String(p.conservacion || '').trim();
+const supDe = p => (esSuelo(p) ? (p.mParcela || p.m2) : (p.m2 || p.mParcela)) || null;
+const supEtiqueta = p => esSuelo(p) ? 'Superficie parcela' : 'Construidos';
+const precioM2 = p => { const s = supDe(p); return s && p.precio ? p.precio / s : null; };
 function feats(p) {
   const f = [];
   if (p.hab) f.push(`<span>${p.hab} hab.</span>`);
   if (p.banos) f.push(`<span>${p.banos} baño${p.banos > 1 ? 's' : ''}</span>`);
-  f.push(`<span>${num(p.m2)} m²</span>`);
-  if (p.planta != null) f.push(`<span>${p.planta === 0 ? 'Bajo' : p.planta + 'ª planta'}</span>`);
-  // El ascensor decide si alguien entra a ver un tercero o pasa de largo, así
-  // que se dice en el listado y no solo dentro de la ficha. Cuando el inmueble
-  // está en una planta alta, que no lo tenga también es información.
-  if (p.ascensor) f.push('<span>Ascensor</span>');
-  else if (p.planta != null && p.planta >= 2) f.push('<span>Sin ascensor</span>');
-  if (p.garaje) f.push('<span>Garaje</span>');
+  const sup = supDe(p);
+  if (sup) f.push(`<span>${num(sup)} m²</span>`);
+  if (!esSuelo(p) && p.mParcela) f.push(`<span>parcela de ${num(p.mParcela)} m²</span>`);
+  // Planta, exterior y ascensor en una sola línea, como en los portales: «2ª
+  // planta exterior con ascensor» se lee de un vistazo. El ascensor decide si
+  // alguien entra a ver un tercero o pasa de largo, así que se dice aquí y no
+  // solo dentro de la ficha; en una planta alta, que no lo haya también es
+  // información. Interior no se dice nunca: el CRM solo marca los exteriores,
+  // así que la ausencia de la marca no significa que dé a un patio.
+  if (p.planta != null) {
+    const partes = [p.planta === 0 ? 'Bajo' : p.planta + 'ª planta'];
+    if (p.exterior) partes.push('exterior');
+    if (p.ascensor) partes.push('con ascensor');
+    else if (p.planta >= 2) partes.push('sin ascensor');
+    f.push(`<span>${partes.join(' ')}</span>`);
+  } else {
+    if (p.exterior) f.push('<span>Exterior</span>');
+    if (p.ascensor) f.push('<span>Ascensor</span>');
+  }
+  if (p.garaje) f.push('<span>Garaje incluido</span>');
+  const pm2 = esOp(p, 'venta') && p.tipo !== 'Garaje' ? precioM2(p) : null;
+  if (pm2) f.push(`<span>${eur(pm2)}/m²</span>`);
   return f.join('');
 }
 function badges(p) {
@@ -195,17 +223,24 @@ function tituloPara(p, op) {
 }
 const altTxt = (p, i) => `${p.tipo} ${OPS[p.op].txt} en ${p.zona}, ${p.ciudad}${i ? ' – foto ' + (i + 1) : ''}`;
 const favBtn = p => `<button class="fav" data-ref="${p.ref}" data-precio="${p.precio}" aria-label="Guardar en favoritos">♡</button>`;
+// Cuántas fotos hay y si hay vídeo: las dos cosas se miran antes de entrar.
+const fotoCount = p => p.fotos.length > 1 ? `<span class="tag dark count">📷 ${p.fotos.length}</span>` : '';
+const vidTag = p => p.video ? '<span class="tag dark vid">▶ Vídeo</span>' : '';
+// Las dos primeras frases del anuncio, que es lo que enseñan los portales en el
+// listado. Cuando el CRM traiga el resumen escrito con IA se usa ese.
+const extracto = p => esc(p.resumen || p.descripcion.slice(0, 2).join(' '));
 function pcard(p, op) {
   const d = delDe(p);
-  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}</div>${refTag(p)}</a>` +
+  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}${vidTag(p)}</div>${refTag(p)}${fotoCount(p)}</a>` +
     `<div class="bd"><div class="price">${precioTxt(p, op)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(tituloPara(p, op))}</a></h3><div class="feats">${feats(p)}</div>` +
+    `<p class="ex">${extracto(p)}</p>` +
     `<div class="agent-mini"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div></div></article>`;
 }
 function lcard(p, eager, op) {
   const d = delDe(p);
-  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:900px) 100vw, 330px', 480, 360)}<div class="badges">${badges(p)}</div>${refTag(p)}</a>` +
+  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:900px) 100vw, 330px', 480, 360)}<div class="badges">${badges(p)}${vidTag(p)}</div>${refTag(p)}${fotoCount(p)}</a>` +
     `<div class="bd"><div class="price">${precioTxt(p, op)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(tituloPara(p, op))}</a></h3><div class="feats">${feats(p)}</div>` +
-    `<p class="ex">${esc(p.descripcion.slice(0, 2).join(' '))}</p>` +
+    `<p class="ex">${extracto(p)}</p>` +
     `<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div><a class="btn sm ghost" href="${p.url}#contacto">Contactar</a></div></div></article>`;
 }
 function acard(a) {
@@ -290,11 +325,15 @@ function buscadorHTML(cat, op, c, level) {
     ['edificios', 'Edificios', ['Edificio', 'Hotel', 'Hostal']]
   ];
   const secActual = (SECCIONES.find(s => s[2].includes(tipoSel)) || SECCIONES.find(s => s[2].some(t => cat.tipos.includes(t))) || SECCIONES[0])[0];
+  // Oficinas, trasteros y edificios salían en el desplegable sin tener ni un
+  // inmueble publicado: quien los elegía se encontraba un listado vacío. Solo
+  // se ofrece lo que hay en cartera (y la sección en la que se está, siempre).
+  const CON_CARTERA = SECCIONES.filter(sec => sec[0] === secActual || sec[2].some(t => TIPOS_EN_CARTERA.has(t)));
   return `<div class="searchbox landing-search">
 <div class="tabs">${ops.map(([o, t]) => `<button class="${o === op ? 'on' : ''}" data-op="${o}">${t}</button>`).join('')}<a class="btn sm ghost" style="margin-left:auto" href="/inmuebles.html?op=${op}&amp;tipo=${tipoSel ? encodeURIComponent(tipoSel) : 'cat:' + secActual}" rel="nofollow">Más filtros y mapa</a></div>
 <form id="home-search">
 <div class="field"><label>Dónde</label><input id="hs-q" list="ciudades-dl" placeholder="Ciudad, provincia o barrio" value="${esc(lugar)}"><datalist id="ciudades-dl"></datalist></div>
-<div class="field"><label>Qué buscas</label><select id="hs-tipo">${SECCIONES.map(s =>
+<div class="field"><label>Qué buscas</label><select id="hs-tipo">${CON_CARTERA.map(s =>
     `<option value="cat:${s[0]}"${s[0] === secActual ? ' selected' : ''}>${s[1]}</option>`).join('')}</select></div>
 <div class="field"><label>Precio desde</label><input id="hs-min" type="text" inputmode="numeric" placeholder="${op === 'alquiler' ? '400 €' : '50.000 €'}"></div>
 <div class="field"><label>Precio hasta</label><input id="hs-max" type="text" inputmode="numeric" placeholder="${op === 'alquiler' ? '900 €' : '250.000 €'}"></div>
@@ -322,8 +361,12 @@ function statsDe(list, op) {
   // El precio que cuenta es el de la operación del listado: en «pisos en
   // alquiler» no puede colarse el precio de venta de uno que está en las dos.
   const pre = p => op === 'alquiler' ? (p.precioAlquiler || p.precio) : p.precio;
-  const ppm = list.filter(p => p.m2 > 0).map(p => pre(p) / p.m2);
-  return { n: list.length, medio: avg(list.map(pre)), min: list.length ? Math.min(...list.map(pre)) : 0, max: list.length ? Math.max(...list.map(pre)) : 0, ppm: avg(ppm), m2: avg(list.map(p => p.m2)), garaje: list.filter(p => p.garaje).length, ascensor: list.filter(p => p.ascensor).length, terraza: list.filter(p => p.terraza).length };
+  // La superficie que cuenta según el tipo, que en terrenos es la parcela: con
+  // los construidos a secas, las tablas de los listados de suelo daban
+  // «Superficie media 0 m²» y «0 €/m²».
+  const sups = list.map(supDe).filter(Boolean);
+  const ppm = list.map(p => { const sp = supDe(p); return sp ? pre(p) / sp : null; }).filter(Boolean);
+  return { n: list.length, medio: avg(list.map(pre)), min: list.length ? Math.min(...list.map(pre)) : 0, max: list.length ? Math.max(...list.map(pre)) : 0, ppm: avg(ppm), m2: avg(sups), garaje: list.filter(p => p.garaje).length, ascensor: list.filter(p => p.ascensor).length, terraza: list.filter(p => p.terraza).length };
 }
 const ppmTxt = (v, op) => op === 'alquiler' ? v.toFixed(1).replace('.', ',') + ' €/m² al mes' : num(Math.round(v)) + ' €/m²';
 
@@ -383,7 +426,7 @@ function landingPages(cat, op, level, c, zona, list, crumbs) {
     }
     if (del) faq.push([`¿Qué inmobiliaria puede ayudarme en ${c.ciudad}?`, `Los agentes de <a href="${ofiUrl(del)}">Alboreda ${esc(delNombre(del))}</a> (tel. ${del.tel}) trabajan en ${esc(del.ciudades.join(', '))}. Te acompañan en la visita, la negociación, la hipoteca y la notaría.`]);
     contenido = `<section class="seo-block"><div class="grid g2" style="align-items:start"><div><h2>${esc(cat.Pl)} ${OPS[op].txt} en ${esc(lugarCorto)}: el mercado</h2><p>${esc(level === 'prov' ? `En la provincia de ${c.provincia} la red Alboreda trabaja en ${provCiudades[c.provincia].map(x => x.ciudad).join(', ')}.` : introCiudad(c, cat, op, list))}</p>` +
-      (S.n ? `<table class="stats"><tbody><tr><th>Anuncios activos</th><td>${S.n}</td></tr><tr><th>Precio medio</th><td>${eur(S.medio)}${op === 'alquiler' ? '/mes' : ''}</td></tr><tr><th>Precio por m²</th><td>${ppmTxt(S.ppm, op)}</td></tr><tr><th>Superficie media</th><td>${num(Math.round(S.m2))} m²</td></tr>` + (cat.core ? `<tr><th>Por dormitorios</th><td>1: ${dist[0]} · 2: ${dist[1]} · 3: ${dist[2]} · 4 o más: ${dist[3]}</td></tr>` : '') + '</tbody></table><p class="small muted">Datos calculados con los anuncios activos de la red Alboreda. Se actualizan cada vez que se regenera la web.</p>' : '') +
+      (S.n ? `<table class="stats"><tbody><tr><th>Anuncios activos</th><td>${S.n}</td></tr><tr><th>Precio medio</th><td>${eur(S.medio)}${op === 'alquiler' ? '/mes' : ''}</td></tr>${S.ppm ? `<tr><th>Precio por m²</th><td>${ppmTxt(S.ppm, op)}</td></tr>` : ''}${S.m2 ? `<tr><th>Superficie media</th><td>${num(Math.round(S.m2))} m²</td></tr>` : ''}` + (cat.core ? `<tr><th>Por dormitorios</th><td>1: ${dist[0]} · 2: ${dist[1]} · 3: ${dist[2]} · 4 o más: ${dist[3]}</td></tr>` : '') + '</tbody></table><p class="small muted">Datos calculados con los anuncios activos de la red Alboreda. Se actualizan cada vez que se regenera la web.</p>' : '') +
       `</div><div><h2>Preguntas frecuentes</h2>${faqHTML(faq)}</div></div></section>`;
   } else {
     contenido = `<section class="seo-block"><h2>${esc(cat.Pl)} ${OPS[op].txt} con Alboreda</h2><p>Todos los ${esc(cat.pl)} de esta página los gestiona un único agente Alboreda: sin anuncios duplicados ni inmuebles ya vendidos. Elige tu ciudad para ver la oferta, los precios medios y los agentes que conocen cada barrio.</p></section>`;
@@ -484,21 +527,43 @@ function buildFichas() {
   D.inmuebles.forEach(p => {
     const a = AG[p.agente] || null, d = delDe(p), cat = catDeTipo(p.tipo), vendido = p.estado !== 'Disponible';
     const cr = crumbsInmueble(p);
-    const sup = /^(Solar|Terreno )/.test(p.tipo) ? 'Superficie parcela' : 'Construidos';
-    let facts = [[num(p.m2) + ' m²', sup]];
+    const sup = supDe(p);
+    let facts = [];
+    if (sup) facts.push([num(sup) + ' m²', supEtiqueta(p)]);
+    if (p.mUtiles && !esSuelo(p)) facts.push([num(p.mUtiles) + ' m²', 'Útiles']);
     if (p.hab) facts.push([p.hab, 'Dormitorios']);
     if (p.banos) facts.push([p.banos, 'Baños']);
     if (p.planta != null) facts.push([p.planta === 0 ? 'Bajo' : p.planta + 'ª', 'Planta']);
-    if (p.op === 'venta' && p.tipo !== 'Garaje') facts.push([eur(p.precio / p.m2), '€/m²']);
+    // El valor ya lleva el símbolo del euro, así que la etiqueta no lo repite:
+    // antes salía «774 €€/m²».
+    const pm2 = esOp(p, 'venta') && p.tipo !== 'Garaje' ? precioM2(p) : null;
+    if (pm2) facts.push([eur(pm2), 'Por m²']);
     if (p.anio) facts.push([p.anio, 'Año construcción']);
-    facts = facts.slice(0, 4);
+    facts = facts.slice(0, 6);
     const extras = [['ascensor', 'Ascensor'], ['garaje', 'Plaza de garaje'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['calefaccion', 'Calefacción'], ['armarios', 'Armarios empotrados'], ['amueblado', 'Amueblado'], ['exterior', 'Exterior'], ['ultimaPlanta', 'Última planta'], ['mascotas', 'Admite mascotas'], ['vistasMar', 'Vistas al mar'], ['visitaVirtual', 'Visita virtual 3D']].filter(x => p[x[0]]).map(x => x[1]);
     const basicos = ['Tipo: ' + p.tipo, 'Estado: ' + p.estado.replace('Disponible', '') , 'Referencia: ' + p.ref].filter(x => !/: $/.test(x));
-    if (p.estado === 'Disponible') basicos.splice(1, 0, 'Conservación: ' + (p.estadoConservacion || '—'));
+    // El campo del CRM se llama `conservacion`: pidiendo `estadoConservacion`
+    // salía «Conservación: —» en todas las fichas, tuvieran el dato o no.
+    if (p.estado === 'Disponible' && conservacionTxt(p)) basicos.splice(1, 0, 'Conservación: ' + conservacionTxt(p));
+    if (p.mUtiles && !esSuelo(p)) basicos.push('Superficie útil: ' + num(p.mUtiles) + ' m²');
+    if (p.mParcela && !esSuelo(p)) basicos.push('Parcela: ' + num(p.mParcela) + ' m²');
+    if (p.plantasEdificio) basicos.push('Plantas del edificio: ' + p.plantasEdificio);
     if (p.orientacion && p.orientacion !== '—') basicos.push('Orientación: ' + p.orientacion);
+    // Del agua caliente interesa de qué es, no si la hay: una casa sin agua
+    // caliente no se anuncia.
+    if (p.aguaCaliente) basicos.push('Agua caliente: ' + p.aguaCaliente);
+    if (p.suelo) basicos.push('Suelo: ' + p.suelo);
     if (p.anio) basicos.push('Año de construcción: ' + p.anio);
+    if (+p.gastosComunidad > 0) basicos.push('Gastos de comunidad: ' + eur(p.gastosComunidad) + '/mes');
+    const estancias = [['mSalon', 'Salón'], ['mCocina', 'Cocina'], ['mTerraza', 'Terraza']]
+      .filter(x => +p[x[0]] > 0).map(x => x[1] + ' de ' + num(Math.round(+p[x[0]])) + ' m²');
+    if (estancias.length) basicos.push('Distribución: ' + estancias.join(', '));
     const energia = p.energia === '—' ? '<p class="muted">No aplica para este tipo de inmueble.</p>' : p.energia === 'En trámite' ? '<p class="muted">Certificado energético en trámite.</p>' :
-      '<div class="energy">' + E.map((l, i) => `<span class="${l === p.energia ? 'on' : ''}" style="background:${EC[i]}">${l}</span>`).join('') + `</div><p class="small muted" style="margin-top:10px">Calificación de consumo de energía: ${p.energia}</p>`;
+      '<div class="energy">' + E.map((l, i) => `<span class="${l === p.energia ? 'on' : ''}" style="background:${EC[i]}">${l}</span>`).join('') + `</div><p class="small muted" style="margin-top:10px">Calificación de consumo de energía: ${p.energia}` +
+      // El consumo y las emisiones ya venían del CRM y no se pintaban: son los
+      // dos números con los que se compara una vivienda con otra.
+      (p.energiaValor ? `<br>Consumo: ${num(Math.round(+p.energiaValor))} kWh/m² año` : '') +
+      (p.emisiones && p.emisiones !== '—' ? `<br>Emisiones: ${p.emisiones}${p.emisionesValor ? ' · ' + num(Math.round(+p.emisionesValor)) + ' kg CO₂/m² año' : ''}` : '') + '</p>';
     const sim = (() => {
       let s = disp.filter(x => x.ref !== p.ref && esOp(x, p.op) && x.ciudad === p.ciudad && catDeTipo(x.tipo) === cat);
       if (s.length < 4) s = s.concat(disp.filter(x => x.ref !== p.ref && esOp(x, p.op) && x.provincia === p.provincia && !s.includes(x) && catDeTipo(x.tipo) === cat));
@@ -506,11 +571,22 @@ function buildFichas() {
       return s.slice(0, 4);
     })();
     const fotosBig = p.fotos.map(f => img(f, 1600));
-    const titleSEO = `${p.tipo} ${OPS[p.op].txt} en ${p.zona}, ${p.ciudad}${p.hab ? ' · ' + p.hab + ' dormitorios' : ''} · ${num(p.m2)} m² · ${eur(p.precio)}${p.op === 'alquiler' ? '/mes' : ''}`;
+    // Qué se ve en cada foto («Cocina», «Baño»). Las etiqueta el CRM; mientras
+    // no lleguen, el array viene vacío y no se pinta nada de más.
+    const caps = p.fotos.map((f, i) => (p.fotosEtiquetas || [])[i] || '');
+    const titleSEO = `${p.tipo} ${OPS[p.op].txt} en ${[p.zona, p.ciudad].filter(Boolean).join(', ')}${p.hab ? ' · ' + p.hab + ' dormitorios' : ''}${sup ? ' · ' + num(sup) + ' m²' : ''} · ${eur(p.precio)}${p.op === 'alquiler' ? '/mes' : ''}`;
     const ucity = urlCiudad(cat, p.op, p.ciudad);
+    // El vídeo del inmueble llega como enlace de YouTube. Se incrusta sin
+    // cookies y solo cuando el enlace es de YouTube de verdad; cualquier otra
+    // cosa se deja como enlace, que no vamos a meter un iframe a ciegas.
+    const yt = (String(p.video || '').match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1] || '';
+    const videoHTML = !p.video ? '' : `<section class="panel"><h2>Vídeo</h2>` + (yt
+      ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${yt}" title="Vídeo del inmueble ${esc(p.ref)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+      : `<p><a class="btn ghost sm" href="${esc(p.video)}" target="_blank" rel="noopener">Ver el vídeo del inmueble</a></p>`) + `</section>`;
+    const planosHTML = !(p.planos && p.planos.length) ? '' : `<section class="panel"><h2>Planos</h2><div class="planos">${p.planos.map((f, i) => `<a href="${img(f, 1600)}" target="_blank" rel="noopener"><img src="${img(f, 960)}" srcset="${srcset(f)}" sizes="(max-width:700px) 100vw, 340px" loading="lazy" decoding="async" width="960" height="640" alt="Plano ${i + 1} del inmueble ${esc(p.ref)}"></a>`).join('')}</div><p class="small muted">Los planos son orientativos y no tienen valor contractual.</p></section>`;
     const body = `<div class="wrap">${crumbsHTML(cr)}
 ${vendido ? `<div class="sold-banner"><b>Este inmueble ya se ha ${p.estado === 'Vendido' ? 'vendido' : 'alquilado'}.</b> Te mostramos opciones parecidas en ${esc(p.ciudad)}. ${ucity ? `<a href="${ucity}">Ver todos los ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div>` : ''}
-<div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'>${p.fotos.slice(0, 5).map((f, i) => `<picture><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
+<div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'${caps.some(Boolean) ? ` data-caps='${esc(JSON.stringify(caps))}'` : ''}>${p.fotos.slice(0, 5).map((f, i) => `<picture><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i) + (caps[i] ? ' – ' + caps[i] : ''))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
 <div class="detail"><div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vendido ? `<span class="tag dark">${p.estado}</span>` : badges(p)}${(p.ops || [p.op]).map(o => `<span class="tag blue">${o === 'venta' ? 'En venta' : 'En alquiler'}</span>`).join('')}${p.opcionCompra ? '<span class="tag green">Con opción a compra</span>' : ''}</div>
 <div class="titulo-ref"><h1>${esc(tituloPara(p))}</h1><span class="ref-grande" data-copiar="${esc(p.ref)}" title="Copiar la referencia">Ref. ${esc(p.ref)}${p.refSC ? ` <small class="ref-sc">(antes ${esc(p.refSC)})</small>` : ''}</span></div>
@@ -519,15 +595,16 @@ ${vendido ? `<div class="sold-banner"><b>Este inmueble ya se ha ${p.estado === '
 <div class="facts">${facts.map(f => `<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
 <section class="panel desc"><h2>Descripción</h2>${p.descripcion.map(t => `<p>${esc(t)}</p>`).join('')}</section>
 <section class="panel"><h2>Características</h2><ul class="featlist">${basicos.concat(extras).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
+${videoHTML}${planosHTML}
 <section class="panel"><h2>Certificado energético</h2>${energia}</section>
-<section class="panel"><h2>Ubicación</h2><p class="small muted">${esc(p.zona)}, ${esc(p.ciudad)} (${esc(p.provincia)}). Por privacidad del propietario mostramos la zona aproximada; tu agente te dará la dirección exacta.</p><div id="dmap" class="lazy-map" data-map='${JSON.stringify({ center: [p.lat, p.lng], zoom: 14, circle: true })}'><button class="btn ghost sm">Cargar mapa</button></div></section>
+<section class="panel"><h2>Ubicación</h2><p class="small muted">${[p.zona, p.ciudad].filter(Boolean).map(esc).join(', ')} (${esc(p.provincia)}). Por privacidad del propietario mostramos la zona aproximada; tu agente te dará la dirección exacta.</p><div id="dmap" class="lazy-map" data-map='${JSON.stringify({ center: [p.lat, p.lng], zoom: 14, circle: true })}'><button class="btn ghost sm">Cargar mapa</button></div></section>
 ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca</h2><div class="calc grid g2" data-calc="${p.precio}"><div><label class="small"><b>Ahorro aportado</b> <span data-o="ah"></span></label><input type="range" data-i="ah" min="0" max="${Math.round(p.precio * 0.6)}" step="1000" value="${Math.round(p.precio * 0.2)}"><label class="small"><b>Plazo</b> <span data-o="pl"></span></label><input type="range" data-i="pl" min="10" max="40" value="30"><label class="small"><b>Interés anual</b> <span data-o="ti"></span></label><input type="range" data-i="ti" min="1" max="5" step="0.05" value="2.6"></div><div class="out"><span class="small muted">Cuota mensual estimada</span><b data-o="out"></b><span class="small muted" data-o="gastos"></span></div></div></section>` : ''}
 </div>
 <aside id="contacto"><div class="sticky"><div class="contact-card">
 ${a ? `<div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>` : `<div class="who"><div><span class="small muted">Te atiende</span><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a><span class="small muted">${d.tel}</span></div></div>`}
 <form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola${a ? ' ' + esc(a.nombre) : ''}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> He leído la <a href="/privacidad/" target="_blank" rel="noopener">política de privacidad</a> y acepto que Alboreda trate mis datos para responder a mi consulta.</label><button class="btn block">Contactar con ${a ? esc(a.nombre) : esc(delMarca(d))}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${(a?.tel || d.tel).replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" id="wa-ficha" data-ref="${p.ref}" data-titulo="${esc(p.titulo)}" data-url="${SITE}${p.url}" data-tel="34${TEL.replace(/ /g, '')}" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
-<div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
+<div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.tocado && p.tocado !== p.fecha ? `<span>Actualizado ${antiguedad(p.tocado)}</span>` : ''}${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
 <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" data-precio="${p.precio}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn sm" style="flex:1" data-share data-texto="${esc(p.titulo + ' (Ref. ' + p.ref + ')')}">Compartir este inmueble</button></div>
 <p class="small muted" style="margin-top:8px;text-align:center">Al compartirlo se manda la referencia <b>${esc(p.ref)}</b>, que es la que hay que decir al llamar.</p></div></aside></div>
 <section><div class="sec-head"><h2>${vendido ? 'Alternativas parecidas' : 'Inmuebles similares'}</h2>${ucity ? `<a class="btn ghost sm" href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div><div class="grid g4">${sim.map(x => pcard(x, p.op)).join('')}</div></section>
@@ -542,13 +619,21 @@ ${a ? `<div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</
         // SingleFamilyResidence). En locales, naves, garajes, terrenos u hoteles el tipo
         // es Hotel o Place, donde el validador la marca como campo desconocido: ahí la
         // superficie va como additionalProperty, que es válida en cualquier tipo.
-        superficieLD(tipoSchema, p.m2),
+        superficieLD(tipoSchema, sup),
         p.hab ? { numberOfRooms: p.hab, numberOfBedrooms: p.hab, numberOfBathroomsTotal: p.banos } : {})
     }];
-    write(p.url, page({ path: p.url, title: titleSEO + ' | Alboreda', desc: `${p.titulo}: ${num(p.m2)} m²${p.hab ? ', ' + p.hab + ' dormitorios' : ''}${p.banos ? ', ' + p.banos + ' baños' : ''}. ${eur(p.precio)}${p.op === 'alquiler' ? '/mes' : ''}. Ref. ${p.ref}. ${a ? 'Visita con ' + a.nombre + ', agente Alboreda' : 'Visítalo con Alboreda'} en ${p.ciudad}.`, robots: robots(!vendido), body, ld, nav: p.op === 'alquiler' ? 'alquilar' : 'comprar', pageType: 'ficha', ogType: 'article', preload: img(p.fotos[0], 960), ogImage: img(p.fotos[0], 960) }));
+    write(p.url, page({ path: p.url, title: titleSEO + ' | Alboreda', desc: `${[p.titulo + ':', [sup ? num(sup) + ' m²' : '', p.hab ? p.hab + ' dormitorios' : '', p.banos ? p.banos + ' baños' : ''].filter(Boolean).join(', ')].filter(Boolean).join(' ')}. ${eur(p.precio)}${p.op === 'alquiler' ? '/mes' : ''}. Ref. ${p.ref}. ${a ? 'Visita con ' + a.nombre + ', agente Alboreda' : 'Visítalo con Alboreda'} en ${p.ciudad}.`, robots: robots(!vendido), body, ld, nav: p.op === 'alquiler' ? 'alquilar' : 'comprar', pageType: 'ficha', ogType: 'article', preload: img(p.fotos[0], 960), ogImage: img(p.fotos[0], 960) }));
     if (!vendido) sitemap.inmuebles.push({ loc: p.url, lastmod: p.fecha, prio: '0.6', img: SITE + img(p.fotos[0], 960) });
   });
-  function ub(p) { const cat = catDeTipo(p.tipo); const u = urlBarrio(cat, p.op, p.ciudad, p.zona); const c = urlCiudad(cat, p.op, p.ciudad); return (u ? `<a class="lnk" href="${u}">${esc(p.zona)}</a>` : esc(p.zona)) + ', ' + (c ? `<a class="lnk" href="${c}">${esc(p.ciudad)}</a>` : esc(p.ciudad)) + ` (${esc(p.provincia)})`; }
+  // 36 inmuebles vienen sin zona, y pegar zona y ciudad a secas dejaba la coma
+  // delante: «, Valdoviño (A Coruña)».
+  function ub(p) {
+    const cat = catDeTipo(p.tipo); const u = urlBarrio(cat, p.op, p.ciudad, p.zona); const c = urlCiudad(cat, p.op, p.ciudad);
+    const partes = [];
+    if (p.zona) partes.push(u ? `<a class="lnk" href="${u}">${esc(p.zona)}</a>` : esc(p.zona));
+    partes.push(c ? `<a class="lnk" href="${c}">${esc(p.ciudad)}</a>` : esc(p.ciudad));
+    return partes.join(', ') + ` (${esc(p.provincia)})`;
+  }
 }
 
 // ---------------- agentes ----------------
@@ -723,7 +808,7 @@ const ROOT_PAGES = {
 // Lo que cuesta el metro cuadrado en cada ciudad y barrio, calculado con la
 // cartera propia. Es oferta, no operaciones cerradas: así se dice en la página.
 function mediana(a) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); }
-function eurM2(list) { return mediana(list.filter(p => p.m2 > 0).map(p => Math.round(p.precio / p.m2))); }
+function eurM2(list) { return mediana(list.map(p => precioM2(p)).filter(Boolean).map(Math.round)); }
 
 // ---------------- hubs de operación (/comprar/ y /alquilar/) ----------------
 function buildHubs() {
@@ -1142,7 +1227,7 @@ function buildFeed() {
       amueblado: !!p.amueblado,
       vistasMar: !!p.vistasMar,
       planta: p.planta,
-      estadoConservacion: p.estadoConservacion || '',
+      conservacion: conservacionTxt(p),
       delegacion: d ? delMarca(d) : '',
       url: SITE + p.url,
       foto: SITE + img(p.fotos[0], 960),
