@@ -79,6 +79,29 @@ con el precio de esa operación.
 El botón de compartir manda el título con la referencia dentro, para que quien
 lo reciba por WhatsApp pueda decirla al llamar.
 
+## Campos que la ficha espera del CRM
+
+La ficha pinta cada campo solo si viene con dato, así que el CRM los puede ir
+mandando poco a poco. Estos ya los manda y se publican: superficie útil,
+parcela, conservación, orientación, gastos de comunidad, consumo y emisiones
+del certificado, y el precio por metro.
+
+Estos todavía no vienen, y en cuanto el feed los traiga salen solos:
+
+| Campo del feed | Qué es | Dónde sale |
+|---|---|---|
+| `plantas_edificio` | plantas que tiene el edificio | Características |
+| `agua_caliente` | de qué es (gas natural, eléctrica, butano) | Características |
+| `tipo_suelo` | parqué, gres, tarima | Características |
+| `emisiones_valor` | kg CO₂/m² año | Certificado energético |
+| `video` o `video_youtube` | enlace de YouTube del inmueble | Sección «Vídeo» y etiqueta en el listado |
+| `planos` | fotos de los planos, como las demás | Sección «Planos» |
+| `fotos_etiquetas` | qué se ve en cada foto, en el orden de `fotos` | `alt` de la galería y pie en el lightbox |
+| `resumen` | dos líneas escritas para el listado | Extracto de la tarjeta |
+
+La vía nunca se publica: ni en el título, ni en la tarjeta, ni en la ficha. La
+ubicación es parroquia y municipio, y el mapa marca una zona, no un punto.
+
 ## Otras páginas
 
 - `inmuebles.html` buscador avanzado con filtros y mapa (`noindex`; canonical a la landing limpia)

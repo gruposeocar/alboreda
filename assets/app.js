@@ -48,37 +48,60 @@
 
   // ---------- tarjetas (solo para páginas dinámicas; mismo marcado que build.js) ----------
   function av(a, cls) { return '<span class="av ' + (cls || '') + '" style="background:' + a.color + '">' + esc(a.iniciales) + (a.verificado ? '<i class="ver" title="Agente verificado">✓</i>' : '') + '</span>'; }
+  function esSuelo(p) { return /^(Solar|Terreno )/.test(p.tipo); }
+  function supDe(p) { return (esSuelo(p) ? (p.mParcela || p.m2) : (p.m2 || p.mParcela)) || null; }
+  function precioM2(p) { var s = supDe(p); return s && p.precio ? p.precio / s : null; }
+  function esOpp(p, op) { return (p.ops || [p.op]).indexOf(op) >= 0; }
+  // Cuántas fotos hay: se mira antes de entrar.
+  function fotoCount(p) { return p.fotos.length > 1 ? '<span class="tag dark count">📷 ' + p.fotos.length + '</span>' : ''; }
+  function extracto(p) { return esc(p.resumen || p.descripcion.slice(0, 2).join(' ')); }
   function feats(p) {
     var f = [];
     if (p.hab) f.push('<span>' + p.hab + ' hab.</span>');
     if (p.banos) f.push('<span>' + p.banos + ' baño' + (p.banos > 1 ? 's' : '') + '</span>');
-    f.push('<span>' + p.m2.toLocaleString('es-ES') + ' m²</span>');
-    if (p.planta != null) f.push('<span>' + (p.planta === 0 ? 'Bajo' : p.planta + 'ª planta') + '</span>');
-    if (p.garaje) f.push('<span>Garaje</span>');
+    // Un terreno llega sin metros construidos: p.m2.toLocaleString() tumbaba
+    // el buscador entero en cuanto salía uno.
+    var sup = supDe(p);
+    if (sup) f.push('<span>' + sup.toLocaleString('es-ES') + ' m²</span>');
+    if (!esSuelo(p) && p.mParcela) f.push('<span>parcela de ' + p.mParcela.toLocaleString('es-ES') + ' m²</span>');
+    if (p.planta != null) {
+      var partes = [p.planta === 0 ? 'Bajo' : p.planta + 'ª planta'];
+      if (p.exterior) partes.push('exterior');
+      if (p.ascensor) partes.push('con ascensor');
+      else if (p.planta >= 2) partes.push('sin ascensor');
+      f.push('<span>' + partes.join(' ') + '</span>');
+    } else {
+      if (p.exterior) f.push('<span>Exterior</span>');
+      if (p.ascensor) f.push('<span>Ascensor</span>');
+    }
+    if (p.garaje) f.push('<span>Garaje incluido</span>');
+    var pm2 = esOpp(p, 'venta') && p.tipo !== 'Garaje' ? precioM2(p) : null;
+    if (pm2) f.push('<span>' + eur(pm2) + '/m²</span>');
     return f.join('');
   }
   function badges(p) {
     if (p.estado && p.estado !== 'Disponible') return '<span class="tag dark">' + p.estado + '</span>';
+    // Solo Exclusiva, que es la única que decimos de verdad; las de «Nuevo»,
+    // «Ha bajado» y «Visita 3D» quedan fuera hasta decidir el juego entero.
     var b = [];
     if (p.exclusiva) b.push('<span class="tag dark">Exclusiva</span>');
-    if (p.bajada) b.push('<span class="tag green">Ha bajado</span>');
-    if (p.visitaVirtual) b.push('<span class="tag blue">Visita 3D</span>');
-    if (p.fecha >= '2026-11-25') b.push('<span class="tag">Nuevo</span>');
+    if (p.video) b.push('<span class="tag dark vid">▶ Vídeo</span>');
     return b.join('');
   }
   function alt(p) { return p.tipo + (p.op === 'venta' ? ' en venta' : ' en alquiler') + ' en ' + p.zona + ', ' + p.ciudad; }
   function favBtn(p) { return '<button class="fav" data-ref="' + p.ref + '" data-precio="' + p.precio + '" aria-label="Guardar en favoritos">♡</button>'; }
   function pcard(p) {
     var d = by.del[by.ag[p.agente].delegacion];
-    return '<article class="pcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div><span class="tag dark count">📷 ' + p.fotos.length + '</span></a>' +
+    return '<article class="pcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div>' + fotoCount(p) + '</a>' +
       '<div class="bd"><div class="price">' + precioTxt(p) + (p.bajada ? '<span class="drop">↓ ' + eur(p.bajada) + '</span>' : '') + '</div><h3><a href="' + p.url + '">' + esc(p.titulo) + '</a></h3><div class="feats">' + feats(p) + '</div>' +
+      '<p class="ex">' + extracto(p) + '</p>' +
       '<div class="agent-mini"><div><a href="' + d.url + '"><b>' + esc(d.marca) + '</b></a></div></div></div></article>';
   }
   function lcard(p) {
     var d = by.del[by.ag[p.agente].delegacion];
-    return '<article class="lcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:900px) 100vw, 330px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div></a>' +
+    return '<article class="lcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:900px) 100vw, 330px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div>' + fotoCount(p) + '</a>' +
       '<div class="bd"><div class="price">' + precioTxt(p) + (p.bajada ? '<span class="drop">↓ ' + eur(p.bajada) + '</span>' : '') + '</div><h3><a href="' + p.url + '">' + esc(p.titulo) + '</a></h3><div class="feats">' + feats(p) + '</div>' +
-      '<p class="ex">' + esc(p.descripcion.slice(0, 2).join(' ')) + '</p>' +
+      '<p class="ex">' + extracto(p) + '</p>' +
       '<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="' + d.url + '"><b>' + esc(d.marca) + '</b></a></div></div><a class="btn sm ghost" href="' + p.url + '#contacto">Contactar</a></div></div></article>';
   }
   function acard(a) {
@@ -150,7 +173,14 @@
   function gallery() {
     var g = $('[data-gallery]'), lb = $('#lightbox'); if (!g || !lb) return;
     var fotos = JSON.parse(g.dataset.gallery), cur = 0, im = $('img', lb);
-    function show(i) { cur = (i + fotos.length) % fotos.length; im.src = fotos[cur]; $('.cnt', lb).textContent = (cur + 1) + ' / ' + fotos.length; lb.classList.add('open'); }
+    // Qué se ve en cada foto, si el CRM lo ha etiquetado: se dice al lado del
+    // contador, que es donde se mira.
+    var caps = g.dataset.caps ? JSON.parse(g.dataset.caps) : [];
+    function show(i) {
+      cur = (i + fotos.length) % fotos.length; im.src = fotos[cur];
+      $('.cnt', lb).textContent = (caps[cur] ? caps[cur] + ' · ' : '') + (cur + 1) + ' / ' + fotos.length;
+      lb.classList.add('open');
+    }
     g.onclick = function (e) { var t = e.target; if (t.tagName === 'IMG') show(+t.dataset.i); else if (t.closest('.all')) show(0); };
     $('.x', lb).onclick = function () { lb.classList.remove('open'); };
     $('.prev', lb).onclick = function () { show(cur - 1); };
@@ -406,9 +436,20 @@
         if (st.max && p.precio > +st.max) return false;
         if (st.hab && p.hab < +st.hab) return false;
         if (st.banos && p.banos < +st.banos) return false;
-        if (st.m2 && p.m2 < +st.m2) return false;
-        if (st.m2max && p.m2 > +st.m2max) return false;
-        if (st.cons && p.estadoConservacion !== st.cons) return false;
+        if (st.m2 && (supDe(p) || 0) < +st.m2) return false;
+        if (st.m2max && (supDe(p) || 0) > +st.m2max) return false;
+        // El CRM escribe «Para reformar», «Entrar a vivir» o «Reformar
+        // parcialmente», y el desplegable tiene cuatro opciones: se compara por
+        // grupos. Antes se comparaba con un campo que no existe y el filtro no
+        // devolvía nunca nada.
+        if (st.cons) {
+          var cons = String(p.conservacion || '').toLowerCase();
+          var grupo = st.cons === 'A reformar' ? /reformar/
+            : st.cons === 'Obra nueva' ? /obra nueva|^nuevo|estrenar|construcci|proyecto/
+            : st.cons === 'Buen estado' ? /buen estado|entrar a vivir|seminuevo/
+            : /reformado/;
+          if (!grupo.test(cons)) return false;
+        }
         if (st.energia && (st.energia === 'ABC' ? 'ABC'.indexOf(p.energia) < 0 : p.energia !== st.energia)) return false;
         if (st.planta) {
           if (p.planta == null) return false;
@@ -676,13 +717,13 @@
     var cmp = [];   // refs marcadas para comparar
     var FILAS = [
       ['Precio', function (p) { return precioTxt(p); }],
-      ['€/m²', function (p) { return p.m2 ? eur(Math.round(p.precio / p.m2)).replace(' €', '') + ' €/m²' : '—'; }],
-      ['Superficie', function (p) { return Number(p.m2).toLocaleString('es-ES') + ' m²'; }],
+      ['€/m²', function (p) { var v = precioM2(p); return v ? eur(Math.round(v)).replace(' €', '') + ' €/m²' : '—'; }],
+      ['Superficie', function (p) { var v = supDe(p); return v ? v.toLocaleString('es-ES') + ' m²' : '—'; }],
       ['Habitaciones', function (p) { return p.hab || '—'; }],
       ['Baños', function (p) { return p.banos || '—'; }],
       ['Planta', function (p) { return p.planta === null || p.planta === undefined ? '—' : (p.ultimaPlanta ? 'Última (' + p.planta + 'ª)' : p.planta === 0 ? 'Bajo' : p.planta + 'ª'); }],
       ['Ascensor', function (p) { return p.ascensor ? 'Sí' : 'No'; }],
-      ['Estado', function (p) { return esc(p.estadoConservacion || '—'); }],
+      ['Estado', function (p) { return esc(/^(ninguno|no indicado)$/i.test(p.conservacion || '') ? '—' : (p.conservacion || '—')); }],
       ['Energía', function (p) { return esc(p.energia || '—'); }],
       ['Exterior', function (p) { return p.exterior ? 'Sí' : 'No'; }],
       ['Garaje', function (p) { return p.garaje ? 'Sí' : 'No'; }],
@@ -699,7 +740,7 @@
         // resaltamos el mejor precio y el mejor €/m²
         var mejor = -1;
         if (f[0] === 'Precio') mejor = list.indexOf(list.slice().sort(function (a, b) { return a.precio - b.precio; })[0]);
-        if (f[0] === '€/m²') { var con = list.filter(function (p) { return p.m2; }); if (con.length) mejor = list.indexOf(con.slice().sort(function (a, b) { return a.precio / a.m2 - b.precio / b.m2; })[0]); }
+        if (f[0] === '€/m²') { var con = list.filter(function (p) { return precioM2(p); }); if (con.length) mejor = list.indexOf(con.slice().sort(function (a, b) { return precioM2(a) - precioM2(b); })[0]); }
         if (f[0] === 'Superficie') mejor = list.indexOf(list.slice().sort(function (a, b) { return b.m2 - a.m2; })[0]);
         h += '<tr><th>' + f[0] + '</th>' + vals.map(function (v, i) { return '<td' + (i === mejor ? ' class="mejor"' : '') + '>' + v + '</td>'; }).join('') + '</tr>';
       });
