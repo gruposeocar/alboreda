@@ -684,3 +684,8 @@ table.cmp-tabla td.mejor { color: var(--accent); font-weight: 600; }
 /* Ficha de inmueble: en pantallas muy estrechas (320 px) el contenido de la
    columna forzaba 2 px de mas y la pagina se movia hacia los lados. */
 .detail > * { min-width: 0; }
+
+/* En movil, el heroe usa la version de 960 px cuando la pagina la declara. */
+@media (max-width:700px){
+  .hero::before{background-image:linear-gradient(180deg,rgba(11,18,32,.78),rgba(11,18,32,.58)),var(--hero-img-s,var(--hero-img))}
+}
