@@ -79,12 +79,19 @@
     if (pm2) f.push('<span>' + eur(pm2) + '/m²</span>');
     return f.join('');
   }
+  // Las bandas cruzadas de la esquina de la foto. Cuál toca lo decide el CRM
+  // (novedad los primeros días, reservado mientras lo esté, vendido los días
+  // que siga a la vista); aquí solo se pinta.
+  var TXT_BANDA = {
+    novedad: 'Novedad', exclusiva: 'Exclusiva', reservado: 'Reservado',
+    vendido: 'Vendido', alquilado: 'Alquilado', traspasado: 'Traspasado'
+  };
+  function banda(p) {
+    if (!p.banda) return '';
+    return '<span class="banda b-' + p.banda + '">' + (TXT_BANDA[p.banda] || '') + '</span>';
+  }
   function badges(p) {
-    if (p.estado && p.estado !== 'Disponible') return '<span class="tag dark">' + p.estado + '</span>';
-    // Solo Exclusiva, que es la única que decimos de verdad; las de «Nuevo»,
-    // «Ha bajado» y «Visita 3D» quedan fuera hasta decidir el juego entero.
     var b = [];
-    if (p.exclusiva) b.push('<span class="tag dark">Exclusiva</span>');
     if (p.video) b.push('<span class="tag dark vid">▶ Vídeo</span>');
     return b.join('');
   }
@@ -92,14 +99,14 @@
   function favBtn(p) { return '<button class="fav" data-ref="' + p.ref + '" data-precio="' + p.precio + '" aria-label="Guardar en favoritos">♡</button>'; }
   function pcard(p) {
     var d = by.del[by.ag[p.agente].delegacion];
-    return '<article class="pcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div>' + fotoCount(p) + '</a>' +
+    return '<article class="pcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:600px) 100vw, 300px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div>' + banda(p) + fotoCount(p) + '</a>' +
       '<div class="bd"><div class="price">' + precioTxt(p) + (p.bajada ? '<span class="drop">↓ ' + eur(p.bajada) + '</span>' : '') + '</div><h3><a href="' + p.url + '">' + esc(p.titulo) + '</a></h3><div class="feats">' + feats(p) + '</div>' +
       '<p class="ex">' + extracto(p) + '</p>' +
       '<div class="agent-mini"><div><a href="' + d.url + '"><b>' + esc(d.marca) + '</b></a></div></div></div></article>';
   }
   function lcard(p) {
     var d = by.del[by.ag[p.agente].delegacion];
-    return '<article class="lcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:900px) 100vw, 330px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div>' + fotoCount(p) + '</a>' +
+    return '<article class="lcard">' + favBtn(p) + '<a href="' + p.url + '" class="ph"><img loading="lazy" decoding="async" src="' + img(p.fotos[0], 480) + '" srcset="' + srcset(p.fotos[0]) + '" sizes="(max-width:900px) 100vw, 330px" width="480" height="360" alt="' + esc(alt(p)) + '"><div class="badges">' + badges(p) + '</div>' + banda(p) + fotoCount(p) + '</a>' +
       '<div class="bd"><div class="price">' + precioTxt(p) + (p.bajada ? '<span class="drop">↓ ' + eur(p.bajada) + '</span>' : '') + '</div><h3><a href="' + p.url + '">' + esc(p.titulo) + '</a></h3><div class="feats">' + feats(p) + '</div>' +
       '<p class="ex">' + extracto(p) + '</p>' +
       '<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="' + d.url + '"><b>' + esc(d.marca) + '</b></a></div></div><a class="btn sm ghost" href="' + p.url + '#contacto">Contactar</a></div></div></article>';

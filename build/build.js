@@ -191,9 +191,20 @@ function feats(p) {
   if (pm2) f.push(`<span>${eur(pm2)}/m²</span>`);
   return f.join('');
 }
+/* Las bandas de la esquina de la foto. El CRM dice cuál toca; aquí solo se
+   pinta. Van cruzadas sobre la esquina para que se vean de un vistazo en un
+   listado de veinte fotos. */
+const TXT_BANDA = {
+  novedad: 'Novedad', exclusiva: 'Exclusiva', reservado: 'Reservado',
+  vendido: 'Vendido', alquilado: 'Alquilado', traspasado: 'Traspasado'
+};
+function banda(p) {
+  if (!p.banda) return '';
+  return `<span class="banda b-${p.banda}">${TXT_BANDA[p.banda] || ''}</span>`;
+}
 function badges(p) {
   const b = [];
-  if (p.exclusiva) b.push('<span class="tag dark">Exclusiva</span>');
+  if (p.video) b.push('<span class="tag dark vid">▶ Vídeo</span>');
   return b.join('');
 }
 // Un inmueble puede estar en venta y en alquiler a la vez: entra en los
@@ -231,14 +242,14 @@ const vidTag = p => p.video ? '<span class="tag dark vid">▶ Vídeo</span>' : '
 const extracto = p => esc(p.resumen || p.descripcion.slice(0, 2).join(' '));
 function pcard(p, op) {
   const d = delDe(p);
-  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}${vidTag(p)}</div>${refTag(p)}${fotoCount(p)}</a>` +
+  return `<article class="pcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `loading="lazy" decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:600px) 100vw, 300px', 480, 360)}<div class="badges">${badges(p)}${vidTag(p)}</div>${banda(p)}${refTag(p)}${fotoCount(p)}</a>` +
     `<div class="bd"><div class="price">${precioTxt(p, op)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(tituloPara(p, op))}</a></h3><div class="feats">${feats(p)}</div>` +
     `<p class="ex">${extracto(p)}</p>` +
     `<div class="agent-mini"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div></div></article>`;
 }
 function lcard(p, eager, op) {
   const d = delDe(p);
-  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:900px) 100vw, 330px', 480, 360)}<div class="badges">${badges(p)}${vidTag(p)}</div>${refTag(p)}${fotoCount(p)}</a>` +
+  return `<article class="lcard">${favBtn(p)}<a href="${p.url}" class="ph">${picture(p.fotos[0], `${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(altTxt(p))}"`, '(max-width:900px) 100vw, 330px', 480, 360)}<div class="badges">${badges(p)}${vidTag(p)}</div>${banda(p)}${refTag(p)}${fotoCount(p)}</a>` +
     `<div class="bd"><div class="price">${precioTxt(p, op)}${p.bajada ? `<span class="drop">↓ ${eur(p.bajada)}</span>` : ''}</div><h3><a href="${p.url}">${esc(tituloPara(p, op))}</a></h3><div class="feats">${feats(p)}</div>` +
     `<p class="ex">${extracto(p)}</p>` +
     `<div class="foot"><div class="agent-mini" style="border:0;padding:0;margin:0"><div><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a></div></div><a class="btn sm ghost" href="${p.url}#contacto">Contactar</a></div></div></article>`;
@@ -525,7 +536,12 @@ function crumbsInmueble(p) {
 function buildFichas() {
   const E = ['A', 'B', 'C', 'D', 'E', 'F', 'G'], EC = ['#1b9e3e', '#55b33b', '#bcd033', '#f5e324', '#f2b21e', '#e8711c', '#d72c1f'];
   D.inmuebles.forEach(p => {
-    const a = AG[p.agente] || null, d = delDe(p), cat = catDeTipo(p.tipo), vendido = p.estado !== 'Disponible';
+    const a = AG[p.agente] || null, d = delDe(p), cat = catDeTipo(p.tipo);
+    /* Cerrado es vendido, alquilado o traspasado: ahí se difuminan las fotos y
+       se apaga el formulario. Un reservado no: una reserva se cae más veces de
+       las que uno quisiera, y es justo cuando interesa tener a tres personas
+       esperando. */
+    const cerrado = !!p.cerrado, vendido = cerrado;
     const cr = crumbsInmueble(p);
     const sup = supDe(p);
     let facts = [];
@@ -586,7 +602,7 @@ function buildFichas() {
     const planosHTML = !(p.planos && p.planos.length) ? '' : `<section class="panel"><h2>Planos</h2><div class="planos">${p.planos.map((f, i) => `<a href="${img(f, 1600)}" target="_blank" rel="noopener"><img src="${img(f, 960)}" srcset="${srcset(f)}" sizes="(max-width:700px) 100vw, 340px" loading="lazy" decoding="async" width="960" height="640" alt="Plano ${i + 1} del inmueble ${esc(p.ref)}"></a>`).join('')}</div><p class="small muted">Los planos son orientativos y no tienen valor contractual.</p></section>`;
     const body = `<div class="wrap">${crumbsHTML(cr)}
 ${vendido ? `<div class="sold-banner"><b>Este inmueble ya se ha ${p.estado === 'Vendido' ? 'vendido' : 'alquilado'}.</b> Te mostramos opciones parecidas en ${esc(p.ciudad)}. ${ucity ? `<a href="${ucity}">Ver todos los ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)} →</a>` : ''}</div>` : ''}
-<div class="gallery" data-gallery='${esc(JSON.stringify(fotosBig))}'${caps.some(Boolean) ? ` data-caps='${esc(JSON.stringify(caps))}'` : ''}>${p.fotos.slice(0, 5).map((f, i) => `<picture><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i) + (caps[i] ? ' – ' + caps[i] : ''))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
+<div class="gallery${cerrado ? ' cerrada' : ''}"${cerrado ? ` data-cartel="${esc(TXT_BANDA[p.banda] || p.estado)}"` : ''} data-gallery='${esc(JSON.stringify(fotosBig))}'${caps.some(Boolean) ? ` data-caps='${esc(JSON.stringify(caps))}'` : ''}>${p.fotos.slice(0, 5).map((f, i) => `<picture><img data-i="${i}" src="${img(f, i === 0 ? 960 : 480)}" srcset="${srcset(f)}" sizes="${i === 0 ? '(max-width:900px) 100vw, 640px' : '220px'}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="${i === 0 ? 960 : 480}" height="${i === 0 ? 640 : 320}" alt="${esc(altTxt(p, i) + (caps[i] ? ' – ' + caps[i] : ''))}"></picture>`).join('')}<button class="btn light sm all">Ver las ${p.fotos.length} fotos</button></div>
 <div class="detail"><div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vendido ? `<span class="tag dark">${p.estado}</span>` : badges(p)}${(p.ops || [p.op]).map(o => `<span class="tag blue">${o === 'venta' ? 'En venta' : 'En alquiler'}</span>`).join('')}${p.opcionCompra ? '<span class="tag green">Con opción a compra</span>' : ''}</div>
 <div class="titulo-ref"><h1>${esc(tituloPara(p))}</h1><span class="ref-grande" data-copiar="${esc(p.ref)}" title="Copiar la referencia">Ref. ${esc(p.ref)}${p.refSC ? ` <small class="ref-sc">(antes ${esc(p.refSC)})</small>` : ''}</span></div>
@@ -600,9 +616,10 @@ ${videoHTML}${planosHTML}
 <section class="panel"><h2>Ubicación</h2><p class="small muted">${[p.zona, p.ciudad].filter(Boolean).map(esc).join(', ')} (${esc(p.provincia)}). Por privacidad del propietario mostramos la zona aproximada; tu agente te dará la dirección exacta.</p><div id="dmap" class="lazy-map" data-map='${JSON.stringify({ center: [p.lat, p.lng], zoom: 14, circle: true })}'><button class="btn ghost sm">Cargar mapa</button></div></section>
 ${p.op === 'venta' && !vendido ? `<section class="panel"><h2>Calcula tu hipoteca</h2><div class="calc grid g2" data-calc="${p.precio}"><div><label class="small"><b>Ahorro aportado</b> <span data-o="ah"></span></label><input type="range" data-i="ah" min="0" max="${Math.round(p.precio * 0.6)}" step="1000" value="${Math.round(p.precio * 0.2)}"><label class="small"><b>Plazo</b> <span data-o="pl"></span></label><input type="range" data-i="pl" min="10" max="40" value="30"><label class="small"><b>Interés anual</b> <span data-o="ti"></span></label><input type="range" data-i="ti" min="1" max="5" step="0.05" value="2.6"></div><div class="out"><span class="small muted">Cuota mensual estimada</span><b data-o="out"></b><span class="small muted" data-o="gastos"></span></div></div></section>` : ''}
 </div>
-<aside id="contacto"><div class="sticky"><div class="contact-card">
+<aside id="contacto"><div class="sticky"><div class="contact-card${cerrado ? ' apagada' : ''}">
+${cerrado ? `<p class="cerrado-aviso"><b>Este inmueble ya no está disponible.</b> ${ucity ? `<a href="${ucity}">Ver ${esc(cat.pl)} ${OPS[p.op].txt} en ${esc(p.ciudad)}</a>` : ''}</p>` : ''}
 ${a ? `<div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</span><a href="${a.url}"><b>${esc(a.nombre + ' ' + a.apellidos)}</b></a><span class="small muted">${esc(a.nivel)} · <a href="${ofiUrl(d)}">${esc(delNombre(d))}</a></span></div></div>` : `<div class="who"><div><span class="small muted">Te atiende</span><a href="${ofiUrl(d)}"><b>${esc(delMarca(d))}</b></a><span class="small muted">${d.tel}</span></div></div>`}
-<form class="form" data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola${a ? ' ' + esc(a.nombre) : ''}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> He leído la <a href="/privacidad/" target="_blank" rel="noopener">política de privacidad</a> y acepto que Alboreda trate mis datos para responder a mi consulta.</label><button class="btn block">Contactar con ${a ? esc(a.nombre) : esc(delMarca(d))}</button></form>
+<form class="form"${cerrado ? ' inert aria-hidden="true"' : ''} data-demo="Hemos recibido tu información. Un comercial se pondrá en contacto contigo antes de 48 horas."><input required placeholder="Nombre" aria-label="Nombre"><input required type="email" placeholder="Email" aria-label="Email"><input placeholder="Teléfono" aria-label="Teléfono"><textarea aria-label="Mensaje">Hola${a ? ' ' + esc(a.nombre) : ''}, me interesa el inmueble ${p.ref} (${esc(p.titulo)}). ¿Podemos concertar una visita?</textarea><label class="check"><input type="checkbox" required> He leído la <a href="/privacidad/" target="_blank" rel="noopener">política de privacidad</a> y acepto que Alboreda trate mis datos para responder a mi consulta.</label><button class="btn block">Contactar con ${a ? esc(a.nombre) : esc(delMarca(d))}</button></form>
 <div class="grid g2" style="gap:8px;margin-top:10px"><a class="btn ghost sm" href="tel:${(a?.tel || d.tel).replace(/ /g, '')}">📞 Llamar</a><a class="btn wa sm" id="wa-ficha" data-ref="${p.ref}" data-titulo="${esc(p.titulo)}" data-url="${SITE}${p.url}" data-tel="34${TEL.replace(/ /g, '')}" href="https://wa.me/34${TEL.replace(/ /g, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble ' + p.ref + ' (' + p.titulo + '): ' + SITE + p.url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
 <div class="historial"><span>Ref. ${p.ref}</span><span>Publicado ${antiguedad(p.fecha)}</span>${p.tocado && p.tocado !== p.fecha ? `<span>Actualizado ${antiguedad(p.tocado)}</span>` : ''}${p.bajada ? `<span class="baja">Ha bajado ${eur(p.bajada)} desde que se publicó</span>` : ''}</div></div>
 <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm fav" data-ref="${p.ref}" data-precio="${p.precio}" style="position:static;width:48px;border-radius:10px;flex:none">♡</button><button class="btn sm" style="flex:1" data-share data-texto="${esc(p.titulo + ' (Ref. ' + p.ref + ')')}">Compartir este inmueble</button></div>
@@ -634,6 +651,36 @@ ${a ? `<div class="who">${av(a, 'lg')}<div><span class="small muted">Tu agente</
     partes.push(c ? `<a class="lnk" href="${c}">${esc(p.ciudad)}</a>` : esc(p.ciudad));
     return partes.join(', ') + ` (${esc(p.provincia)})`;
   }
+}
+
+/* Los inmuebles que ya han cumplido sus días fuera de la web.
+   -------------------------------------------------------------------------
+   Su ficha deja de publicarse, pero la dirección sigue existiendo en Google y
+   en los enlaces que alguien haya guardado. En vez de un 404 se queda una
+   redirección al listado de su tipo en su ciudad: la fuerza que tenía esa
+   página no se tira y quien llega ve algo parecido a lo que buscaba.
+
+   GitHub Pages no sirve redirecciones de servidor, así que se hace con la
+   etiqueta que entienden los navegadores y con el canonical, que es lo que
+   mira Google. */
+function buildRetirados() {
+  const lista = D.retirados || [];
+  lista.forEach(r => {
+    const cat = catDeTipo(r.tipo);
+    const destino = urlCiudad(cat, r.op, r.ciudad) || base(cat, r.op) || '/';
+    write(r.url, `<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Inmueble ya no disponible · Alboreda</title>
+<link rel="canonical" href="${SITE}${destino}">
+<meta name="robots" content="noindex, follow">
+<meta http-equiv="refresh" content="0; url=${destino}">
+<script>location.replace(${JSON.stringify(destino)});</script>
+</head><body>
+<p>Este inmueble ya no está disponible. Te llevamos a
+<a href="${destino}">los ${esc(cat.pl)} ${OPS[r.op].txt} en ${esc(r.ciudad)}</a>.</p>
+</body></html>`);
+  });
+  if (lista.length) console.log(`  ${lista.length} fichas retiradas con redirección`);
 }
 
 // ---------------- agentes ----------------
@@ -1269,6 +1316,7 @@ const GEN_DIRS = CATS.flatMap(c => c.ops.map(o => `${c.key}-${OPS[o].slug}`)).co
 GEN_DIRS.forEach(d => rmrf(path.join(ROOT, d)));
 buildLandings();
 buildFichas();
+buildRetirados();
 buildAgentes();
 buildInmobiliarias();
 buildCSS();

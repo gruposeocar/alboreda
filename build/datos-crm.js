@@ -69,7 +69,59 @@ function conserva(v) {
   return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 }
 
-function inmueble(p) {
+/* Las bandas de la ficha.
+   -------------------------------------------------------------------------
+   Un inmueble recién publicado sale como novedad, uno reservado lo dice
+   mientras lo esté, y uno vendido, alquilado o traspasado sigue unos días a
+   la vista —con el cartel cruzado y las fotos difuminadas— antes de
+   desaparecer. Los días los pone dirección en el CRM y vienen en el feed.
+
+   Cuando coinciden dos, manda la de más abajo en la lista: lo que ya está
+   cerrado por encima de todo, y la exclusiva la última, que es la menos
+   urgente de contar. */
+const DIAS_POR_DEFECTO = { novedad: 15, vendido: 7, alquilado: 7, traspasado: 7, rebaja: 7 };
+const CERRADOS = { Vendido: 'vendido', Alquilado: 'alquilado', Traspasado: 'traspasado' };
+
+const diasDesde = fecha => {
+  if (!fecha) return null;
+  const t = new Date(fecha).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.floor((Date.now() - t) / 86400000);
+};
+
+/* Qué banda le toca, y si ya se le ha pasado el tiempo de estar en la web.
+   Devuelve null en `banda` cuando no lleva ninguna. */
+function bandaDe(p, dias) {
+  const cerrado = CERRADOS[p.estado];
+  if (cerrado) {
+    const pasados = diasDesde(p.estado_desde);
+    const tope = dias[cerrado] ?? DIAS_POR_DEFECTO[cerrado];
+    // Sin fecha de cambio de estado no se puede contar: se deja a la vista,
+    // que es menos malo que hacer desaparecer un inmueble por falta de un dato.
+    if (pasados !== null && pasados >= tope) return { banda: cerrado, fuera: true };
+    return { banda: cerrado, cerrado: true, fuera: false };
+  }
+  if (p.estado === 'Reservado') return { banda: 'reservado', fuera: false };
+  const desde = diasDesde(p.publicado_desde);
+  const topeNov = dias.novedad ?? DIAS_POR_DEFECTO.novedad;
+  if (desde !== null && desde < topeNov) return { banda: 'novedad', fuera: false };
+  if (p.exclusiva) return { banda: 'exclusiva', fuera: false };
+  return { banda: null, fuera: false };
+}
+
+/* La rebaja: solo cuando el precio ha bajado, y solo unos días. Una subida no
+   se cuenta, que eso no se anuncia. */
+function rebajaDe(p, dias) {
+  const antes = Number(p.precio_anterior) || 0;
+  const ahora = Number(p.precio) || 0;
+  if (!antes || !ahora || antes <= ahora) return 0;
+  const pasados = diasDesde(p.estado_desde || p.actualizado);
+  const tope = dias.rebaja ?? DIAS_POR_DEFECTO.rebaja;
+  if (pasados !== null && pasados >= tope) return 0;
+  return antes - ahora;
+}
+
+function inmueble(p, dias) {
   const f = p.ficha || {};
   // Los párrafos del texto, que la web pinta uno a uno.
   const descripcion = String(p.descripcion || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
@@ -164,7 +216,14 @@ function inmueble(p) {
     tocado: (p.actualizado || '').slice(0, 10),
     exclusiva: !!p.exclusiva,
     destacado: false,
-    bajada: 0,
+    // Cuánto ha bajado, para enseñar el precio anterior tachado. 0 = no hay
+    // rebaja que contar.
+    bajada: rebajaDe(p, dias || {}),
+    precioAnterior: Number(p.precio_anterior) || null,
+    // La banda que le toca y si está cerrado (vendido, alquilado, traspasado),
+    // que es lo que difumina las fotos y apaga el formulario.
+    banda: bandaDe(p, dias || {}).banda,
+    cerrado: !!bandaDe(p, dias || {}).cerrado,
     visitaVirtual: !!f.tour_virtual,
     titulo: p.titulo,
     // El vídeo del inmueble es un enlace de YouTube; los planos, fotos como
@@ -230,7 +289,19 @@ function agente(a, delegaciones, inmuebles) {
 // ---------------------------------------------------------------- escritura
 (async () => {
   const datos = await feed();
-  const inmuebles = (datos.inmuebles || []).map(inmueble);
+  const dias = datos.bandas || {};
+  const todos = (datos.inmuebles || []).map(p => inmueble(p, dias));
+  /* Los que ya han cumplido sus días fuera de la web no entran en la cartera,
+     pero su página no se tira a la basura: se queda una redirección al listado
+     de su tipo y su zona. Una ficha que ha costado meses posicionar no se
+     merece acabar en un 404. */
+  const caducados = new Set();
+  for (const p of (datos.inmuebles || [])) {
+    if (bandaDe(p, dias).fuera) caducados.add(p.ref);
+  }
+  const inmuebles = todos.filter(p => !caducados.has(p.ref));
+  const retirados = todos.filter(p => caducados.has(p.ref))
+    .map(p => ({ slug: p.slug, url: p.url, tipo: p.tipo, op: p.op, ciudad: p.ciudad }));
   const agentes = (datos.agentes || []).map(a => agente(a, datos.delegaciones || [], inmuebles));
 
   // Ciudades: salen de los propios inmuebles, con sus zonas reales.
@@ -334,6 +405,7 @@ function agente(a, delegaciones, inmuebles) {
   function resenasDe() { return []; }
 
   var inmuebles = ${JSON.stringify(inmuebles)};
+  var retirados = ${JSON.stringify(retirados)};
   var agentes = ${JSON.stringify(agentes)};
 
   window.ALBOREDA = {
@@ -343,6 +415,7 @@ function agente(a, delegaciones, inmuebles) {
     delegaciones: ${JSON.stringify(delegaciones)},
     agentes: agentes,
     inmuebles: inmuebles,
+    retirados: retirados,
     tipos: ${JSON.stringify(tipos)},
     especialidades: [],
     resenasDe: resenasDe,

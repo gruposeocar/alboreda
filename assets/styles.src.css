@@ -684,3 +684,49 @@ table.cmp-tabla td.mejor { color: var(--accent); font-weight: 600; }
 /* Ficha de inmueble: en pantallas muy estrechas (320 px) el contenido de la
    columna forzaba 2 px de mas y la pagina se movia hacia los lados. */
 .detail > * { min-width: 0; }
+
+/* ---------------------------------------------------------------- bandas
+   El cartel cruzado de la esquina de la foto. Hasta ahora solo había una
+   etiqueta pequeña de «Exclusiva» que se perdía en un listado de veinte
+   fotos; esto se ve de un vistazo y dice lo único que hay que saber antes de
+   entrar: si es nuevo, si está reservado o si ya no está. */
+.banda {
+  position: absolute; top: 20px; left: -46px; z-index: 3;
+  width: 180px; padding: 6px 0; text-align: center;
+  transform: rotate(-45deg);
+  font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: #fff; background: #30363d;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .28);
+  pointer-events: none;
+}
+.b-novedad { background: #1a7f4b; }
+.b-exclusiva { background: #1d3c6e; }
+.b-reservado { background: #b8690a; }
+.b-vendido, .b-alquilado, .b-traspasado { background: #9d1f1f; }
+.lcard .ph { overflow: hidden; }
+
+/* La ficha de un inmueble que ya se ha vendido, alquilado o traspasado. Las
+   fotos se difuminan y encima va el cartel grande: quien entra desde Google a
+   una ficha vieja tiene que verlo en el primer segundo, no leerlo en un aviso
+   pequeño. Un reservado no lleva nada de esto: ese sigue vivo. */
+.gallery.cerrada { position: relative; }
+.gallery.cerrada img { filter: blur(7px) grayscale(.55); transform: scale(1.04); }
+.gallery.cerrada::after {
+  content: attr(data-cartel);
+  position: absolute; inset: 0; z-index: 4;
+  display: grid; place-items: center;
+  font-size: clamp(30px, 7vw, 72px); font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, .55);
+  background: rgba(20, 22, 26, .35);
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.gallery.cerrada .all { display: none; }
+
+.contact-card.apagada .form { opacity: .35; filter: blur(2px); pointer-events: none; user-select: none; }
+.cerrado-aviso {
+  background: #fff4e5; border: 1px solid #f6c38f; color: #6b3b0c;
+  border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; font-size: 14px;
+}
+.cerrado-aviso a { color: var(--accent-2); font-weight: 600; }
