@@ -93,6 +93,10 @@ const MARCAS = {
   alarma: 'Sistema de alarma',
   diafano: 'Diáfano',
   esquina: 'Hace esquina',
+  // Del local: lo que pregunta quien quiere abrir un negocio.
+  salida_humos: 'Salida de humos',
+  a_pie_de_calle: 'A pie de calle',
+  acceso_rodado: 'Acceso rodado',
   vallado: 'Finca vallada',
   urbanizacion: 'En urbanización',
   rural: 'Entorno rural',
@@ -197,6 +201,19 @@ function inmueble(p) {
     // butano), no si la hay.
     aguaCaliente: p.agua_caliente || f.agua_caliente || '',
     suelo: p.tipo_suelo || f.tipo_suelo || '',
+    // Del local y del suelo, rellenados a mano en el CRM: salen en la ficha
+    // solo si tienen dato.
+    actividadAnterior: f.actividad_anterior || '',
+    licenciaActividad: f.licencia_actividad || '',
+    mEdificables: f.m_edificables ?? null,
+    usoPermitido: f.uso_permitido || '',
+    // Las acometidas van juntas en una línea: sueltas, «Agua» y «Electricidad»
+    // en una lista de características no se entienden.
+    acometidas: [[f.acometida_agua, 'agua'], [f.acometida_luz, 'electricidad'],
+      [f.acometida_saneamiento, 'saneamiento']].filter(x => x[0]).map(x => x[1]),
+    // Del alquiler.
+    fianzaMeses: f.fianza_meses ?? null,
+    tipoAlquiler: f.tipo_alquiler || '',
     estado: p.estado,
     anio: p.antiguedad || f.antiguedad || null,
     // Certificado energético. Si no hay letra no se deja en blanco: en un solar

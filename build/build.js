@@ -571,7 +571,14 @@ function buildFichas() {
     // caliente no se anuncia.
     if (p.aguaCaliente) basicos.push('Agua caliente: ' + p.aguaCaliente);
     if (p.suelo) basicos.push('Suelo: ' + p.suelo);
+    if (p.actividadAnterior) basicos.push('Última actividad: ' + p.actividadAnterior);
+    if (p.licenciaActividad) basicos.push('Licencia de actividad: ' + p.licenciaActividad.toLowerCase());
+    if (p.mEdificables) basicos.push('Superficie edificable: ' + num(p.mEdificables) + ' m²');
+    if (p.usoPermitido) basicos.push('Uso permitido: ' + p.usoPermitido);
+    if (p.acometidas && p.acometidas.length) basicos.push('Acometidas: ' + p.acometidas.join(', '));
     if (p.anio) basicos.push('Año de construcción: ' + p.anio);
+    if (esOp(p, 'alquiler') && p.tipoAlquiler) basicos.push('Alquiler de ' + p.tipoAlquiler.toLowerCase());
+    if (esOp(p, 'alquiler') && p.fianzaMeses) basicos.push('Fianza de ' + p.fianzaMeses + (p.fianzaMeses > 1 ? ' meses' : ' mes'));
     if (p.comunidadIncluida) basicos.push('Gastos de comunidad incluidos en la renta');
     else if (+p.gastosComunidad > 0) basicos.push('Gastos de comunidad: ' + eur(p.gastosComunidad) + '/mes');
     const estancias = [['mSalon', 'Salón'], ['mCocina', 'Cocina'], ['mTerraza', 'Terraza']]
