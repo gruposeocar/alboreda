@@ -69,6 +69,44 @@ function conserva(v) {
   return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 }
 
+// Las marcas que el CRM manda dentro de `ficha` y que la web publica, con el
+// nombre que se lee en la ficha. Las que tienen columna propia (ascensor,
+// garaje, trastero, terraza, piscina, calefacción, aire, armarios, amueblado,
+// patio, chimenea, balcón, exterior, vistas al mar, adaptado y mascotas) no
+// entran aquí: esas las pinta la web desde su campo.
+//
+// Fuera, a propósito: «luminoso», que es una opinión de quien subió la ficha, y
+// las de «cerca de colegios, autobuses, hospitales, centros comerciales, tren y
+// zonas infantiles», que las pone todo el mundo, no se pueden medir y en una
+// cartera medio rural «cerca» puede ser media hora de coche.
+const MARCAS = {
+  cocina_independiente: 'Cocina independiente',
+  electrodomesticos: 'Electrodomésticos',
+  lavanderia: 'Lavandería',
+  despensa: 'Despensa',
+  galeria: 'Galería',
+  mirador: 'Mirador',
+  buhardilla: 'Buhardilla',
+  sotano: 'Sótano',
+  barbacoa: 'Barbacoa',
+  puerta_blindada: 'Puerta blindada',
+  alarma: 'Sistema de alarma',
+  diafano: 'Diáfano',
+  esquina: 'Hace esquina',
+  vallado: 'Finca vallada',
+  urbanizacion: 'En urbanización',
+  rural: 'Entorno rural',
+  montana: 'Zona de montaña',
+  costa: 'Cerca de la costa',
+  primera_linea: 'Primera línea',
+  gimnasio: 'Gimnasio',
+  sauna: 'Sauna',
+  jacuzzi: 'Jacuzzi',
+  hidromasaje: 'Hidromasaje',
+  solarium: 'Solárium',
+  golf: 'Campo de golf'
+};
+
 function inmueble(p) {
   const f = p.ficha || {};
   // Los párrafos del texto, que la web pinta uno a uno.
@@ -79,8 +117,14 @@ function inmueble(p) {
   // alquiler con opción a compra. En la web vive en una sola ficha —la de
   // venta, que es la que manda— pero sale en los listados de las dos, con su
   // precio en cada uno. `ops` dice en cuáles entra.
+  // El CRM no manda la operación «ambas»: manda venta o alquiler, y marca en la
+  // ficha `tambien_en_alquiler` los que Inmovilla trae como «Vender o
+  // Alquilar». Sin mirar esa marca, los que se venden y se alquilan salían solo
+  // en los listados de venta. Hace falta además la renta: sin precio no se
+  // puede anunciar en alquiler.
+  const tambienAlquiler = !!(f.tambien_en_alquiler && p.precio_alquiler);
   const ops = p.operacion === 'alquiler' ? ['alquiler']
-    : p.operacion === 'ambas' || p.operacion === 'opcion_compra' ? ['venta', 'alquiler']
+    : p.operacion === 'ambas' || p.operacion === 'opcion_compra' || tambienAlquiler ? ['venta', 'alquiler']
     : ['venta'];
   const slug = slugify([p.tipo, 'en', ops.length > 1 ? 'venta y alquiler' : ops[0],
     p.habitaciones ? p.habitaciones + ' dormitorios' : '', p.zona, p.ciudad].filter(Boolean).join(' '))
@@ -131,6 +175,14 @@ function inmueble(p) {
     adaptado: !!(p.adaptado_movilidad ?? f.adaptado_movilidad),
     aseos: p.aseos ?? f.aseos ?? null,
     plazasParking: p.plazas_parking ?? null,
+    // Aparcamiento que no es plaza de garaje propia: se dice solo cuando no hay
+    // plaza, para no prometer dos cosas distintas en la misma ficha.
+    aparcamiento: !!(f.parking && !(p.garaje ?? (f.plaza_garaje || f.garaje_doble))),
+    garajeDoble: !!f.garaje_doble,
+    // En alquiler, que la comunidad vaya incluida es dinero contante.
+    comunidadIncluida: !!f.comunidad_incluida,
+    // Todo lo demás que el CRM marca y la web puede publicar, ya con su nombre.
+    extras: Object.entries(MARCAS).filter(x => f[x[0]]).map(x => x[1]),
     gastosComunidad: p.gastos_comunidad ?? null,
     mSalon: p.m_salon ?? null,
     mCocina: p.m_cocina ?? null,

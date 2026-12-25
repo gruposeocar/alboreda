@@ -540,12 +540,30 @@ function buildFichas() {
     if (pm2) facts.push([eur(pm2), 'Por m²']);
     if (p.anio) facts.push([p.anio, 'Año construcción']);
     facts = facts.slice(0, 6);
-    const extras = [['ascensor', 'Ascensor'], ['garaje', 'Plaza de garaje'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['jardin', 'Jardín'], ['aire', 'Aire acondicionado'], ['calefaccion', 'Calefacción'], ['armarios', 'Armarios empotrados'], ['amueblado', 'Amueblado'], ['exterior', 'Exterior'], ['ultimaPlanta', 'Última planta'], ['mascotas', 'Admite mascotas'], ['vistasMar', 'Vistas al mar'], ['visitaVirtual', 'Visita virtual 3D']].filter(x => p[x[0]]).map(x => x[1]);
+    // El balcón, el patio, la chimenea y la accesibilidad ya venían del CRM y no
+    // se pintaban en ninguna ficha. `extras` trae además las marcas que el CRM
+    // manda dentro de su ficha (cocina independiente, lavandería, despensa,
+    // galería, sótano, diáfano, finca vallada…), ya con su nombre.
+    const extras = [['ascensor', 'Ascensor'], ['garajeDoble', 'Garaje doble'], ['garaje', 'Plaza de garaje'],
+      ['aparcamiento', 'Aparcamiento'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['balcon', 'Balcón'],
+      ['piscina', 'Piscina'], ['jardin', 'Jardín'], ['patio', 'Patio'], ['chimenea', 'Chimenea'],
+      ['aire', 'Aire acondicionado'], ['calefaccion', 'Calefacción'], ['armarios', 'Armarios empotrados'],
+      ['amueblado', 'Amueblado'], ['exterior', 'Exterior'], ['ultimaPlanta', 'Última planta'],
+      ['adaptado', 'Adaptado a movilidad reducida'], ['mascotas', 'Admite mascotas'],
+      ['vistasMar', 'Vistas al mar'], ['visitaVirtual', 'Visita virtual 3D']]
+      .filter(x => p[x[0]]).map(x => x[1])
+      .concat(p.extras || [])
+      // El garaje doble ya lo dice todo: no hace falta repetir la plaza.
+      .filter((x, i, a) => a.indexOf(x) === i && !(x === 'Plaza de garaje' && a.includes('Garaje doble')));
     const basicos = ['Tipo: ' + p.tipo, 'Estado: ' + p.estado.replace('Disponible', '') , 'Referencia: ' + p.ref].filter(x => !/: $/.test(x));
     // El campo del CRM se llama `conservacion`: pidiendo `estadoConservacion`
     // salía «Conservación: —» en todas las fichas, tuvieran el dato o no.
     if (p.estado === 'Disponible' && conservacionTxt(p)) basicos.splice(1, 0, 'Conservación: ' + conservacionTxt(p));
     if (p.mUtiles && !esSuelo(p)) basicos.push('Superficie útil: ' + num(p.mUtiles) + ' m²');
+    // Los aseos van aparte de los baños completos, y en locales y oficinas son
+    // el dato que se pregunta. Las plazas, cuando hay más de una.
+    if (p.aseos > 0) basicos.push('Aseos: ' + p.aseos);
+    if (p.plazasParking > 1) basicos.push('Plazas de garaje: ' + p.plazasParking);
     if (p.mParcela && !esSuelo(p)) basicos.push('Parcela: ' + num(p.mParcela) + ' m²');
     if (p.plantasEdificio) basicos.push('Plantas del edificio: ' + p.plantasEdificio);
     if (p.orientacion && p.orientacion !== '—') basicos.push('Orientación: ' + p.orientacion);
@@ -554,7 +572,8 @@ function buildFichas() {
     if (p.aguaCaliente) basicos.push('Agua caliente: ' + p.aguaCaliente);
     if (p.suelo) basicos.push('Suelo: ' + p.suelo);
     if (p.anio) basicos.push('Año de construcción: ' + p.anio);
-    if (+p.gastosComunidad > 0) basicos.push('Gastos de comunidad: ' + eur(p.gastosComunidad) + '/mes');
+    if (p.comunidadIncluida) basicos.push('Gastos de comunidad incluidos en la renta');
+    else if (+p.gastosComunidad > 0) basicos.push('Gastos de comunidad: ' + eur(p.gastosComunidad) + '/mes');
     const estancias = [['mSalon', 'Salón'], ['mCocina', 'Cocina'], ['mTerraza', 'Terraza']]
       .filter(x => +p[x[0]] > 0).map(x => x[1] + ' de ' + num(Math.round(+p[x[0]])) + ' m²');
     if (estancias.length) basicos.push('Distribución: ' + estancias.join(', '));
