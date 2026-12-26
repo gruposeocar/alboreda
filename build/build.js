@@ -147,7 +147,7 @@ function footer() {
     '<div class="cols"><div><a class="logo" href="/" style="color:#fff">' + LOGO + '<span>Alboreda</span></a><p style="margin-top:14px;max-width:320px">Donde empieza tu casa. Compramos, vendemos y alquilamos vivienda en toda España, con delegaciones propias y la misma forma de trabajar en todas ellas.</p></div>' +
     '<div><h4>Compradores</h4><a href="/pisos-en-venta/">Pisos en venta</a><a href="/casas-en-venta/">Casas en venta</a><a href="/pisos-en-alquiler/">Pisos en alquiler</a><a href="/locales-en-venta/">Locales y oficinas</a><a href="/inmuebles.html">Buscador avanzado</a><a href="/precio-vivienda/">Precio de la vivienda</a><a href="/alertas.html">Crear una alerta</a></div>' +
     '<div><h4>Propietarios y agentes</h4><a href="/vender.html">Vender con Alboreda</a><a href="/vender.html#valoracion">Valoración gratuita</a><a href="/agentes/">Encuentra tu agente</a><a href="/unete.html">Únete como agente</a></div>' +
-    '<div><h4>Alboreda</h4><a href="/guias/">Guías</a><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
+    '<div><h4>Alboreda</h4><a href="/guias/">Guías</a><a href="/inmobiliaria/">Oficinas y delegaciones</a><a href="/favoritos.html">Mis favoritos</a><a href="https://alborcollection.com/">Albor Collection · propiedades singulares</a><a href="/sitemap.xml">Mapa del sitio</a></div></div>' +
     '<div class="legal"><span>© 2026 Alboreda · Grupo Seocar, S.L. · NIF B70592050 · Praza das Atochas 10, 15001 A Coruña</span>' +
     '<span><a href="/aviso-legal/">Aviso legal</a> · <a href="/privacidad/">Privacidad</a> · <a href="/cookies/">Cookies</a></span></div></div></footer>';
 }
