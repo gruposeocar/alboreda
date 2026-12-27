@@ -1,0 +1,14 @@
+# alboreda.com — Apache/LiteSpeed (Hostinger)
+
+<IfModule mod_headers.c>
+  # Cabeceras de seguridad (27/12/2026)
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
+
+# El despliegue por Git publica el repositorio entero. Lo que no son páginas
+# (el generador de build/ y las notas internas) no se sirve.
+RedirectMatch 404 ^/build(/|$)
+RedirectMatch 404 ^/README\.md$
